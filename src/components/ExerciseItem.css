@@ -1,0 +1,126 @@
+.ex-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.25s ease;
+}
+
+.ex-item--done {
+  background: var(--bg-warm);
+  border-color: var(--line-soft);
+}
+
+/* 完成时的弹跳动画 */
+.ex-item--pop {
+  animation: pop 0.3s ease;
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(0.97); }
+  100% { transform: scale(1); }
+}
+
+/* 勾选圆圈 */
+.ex-check {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ex-item--done .ex-check {
+  background: var(--sage);
+  border-color: var(--sage);
+}
+
+.check-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.check-path {
+  stroke: #fff;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 0.3s ease 0.05s;
+}
+
+.ex-item--done .check-path {
+  stroke-dashoffset: 0;
+}
+
+/* 文本区 */
+.ex-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ex-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ex-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: all 0.25s ease;
+}
+
+.ex-item--done .ex-title {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--sage-light);
+}
+
+.ex-cat {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  letter-spacing: 0.03em;
+}
+
+.ex-detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.ex-sets {
+  font-weight: 600;
+  color: var(--sage);
+}
+
+.ex-sep {
+  color: var(--muted);
+}
+
+.ex-amount {
+  font-weight: 500;
+}
+
+.ex-item--done .ex-detail {
+  color: var(--muted);
+}
+
+.ex-item--done .ex-sets {
+  color: var(--muted);
+}

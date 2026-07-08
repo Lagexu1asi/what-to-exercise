@@ -1,0 +1,179 @@
+.etype-item {
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--cat-color, var(--sage));
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.25s ease;
+}
+
+.etype-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.etype-head-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.etype-name {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.etype-cat {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  letter-spacing: 0.03em;
+  width: fit-content;
+}
+
+.etype-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.etype-default {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.etype-chevron {
+  color: var(--muted);
+  transition: transform 0.25s ease;
+}
+
+.etype-chevron--open {
+  transform: rotate(180deg);
+}
+
+/* 展开编辑区 */
+.etype-edit {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  animation: fadeUp 0.25s ease;
+}
+
+.etype-field {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.etype-field--half {
+  flex: 1;
+}
+
+.etype-field-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.etype-field-row .etype-field {
+  margin-bottom: 14px;
+}
+
+.etype-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 8px;
+  letter-spacing: 0.03em;
+}
+
+.etype-input {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.etype-input:focus {
+  border-color: var(--sage-light);
+}
+
+/* 标签选择 */
+.etype-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.etype-tag {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  background: var(--bg-warm);
+  padding: 6px 11px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+}
+
+.etype-tag--active {
+  background: var(--sage-soft);
+  font-weight: 600;
+}
+
+/* 操作按钮 */
+.etype-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.etype-act {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 0;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s;
+}
+
+.etype-act--save {
+  background: var(--sage);
+  color: #fff;
+}
+
+.etype-act--save:active {
+  transform: scale(0.97);
+}
+
+.etype-act--del {
+  color: var(--terracotta);
+  background: var(--terracotta-soft);
+}
+
+.etype-act--del:active {
+  transform: scale(0.97);
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

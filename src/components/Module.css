@@ -1,0 +1,220 @@
+.module {
+  position: relative;
+}
+
+/* ===== 摘要区 ===== */
+.module-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  animation: fadeUp 0.4s ease;
+}
+
+.module-summary .progress-wrap {
+  flex: 1;
+}
+
+.reset-btn {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.reset-btn:active {
+  transform: scale(0.95);
+  background: var(--bg-warm);
+}
+
+/* ===== 分组 ===== */
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.group {
+  animation: fadeUp 0.4s ease both;
+}
+
+.group:nth-child(2) { animation-delay: 0.05s; }
+.group:nth-child(3) { animation-delay: 0.1s; }
+.group:nth-child(4) { animation-delay: 0.15s; }
+.group:nth-child(5) { animation-delay: 0.2s; }
+.group:nth-child(6) { animation-delay: 0.25s; }
+
+.group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+
+.group-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.08em;
+}
+
+.group-title::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--sage);
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.group-count {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.item-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ===== 空状态 ===== */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 60px 20px;
+  color: var(--muted);
+}
+
+.empty-icon {
+  font-size: 48px;
+  opacity: 0.5;
+}
+
+.empty-state p {
+  font-size: 14px;
+}
+
+.empty-hint {
+  font-size: 12px !important;
+  opacity: 0.7;
+}
+
+/* ===== 浮动添加按钮 ===== */
+.fab {
+  position: fixed;
+  right: calc(50% - 240px + 20px);
+  bottom: calc(28px + var(--safe-bottom));
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--sage);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 20px rgba(45, 106, 79, 0.35);
+  z-index: 40;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.fab:active {
+  transform: scale(0.9);
+}
+
+.fab--sage {
+  background: var(--sage);
+  box-shadow: 0 6px 20px rgba(45, 106, 79, 0.35);
+}
+
+/* 小屏幕时 fab 贴右 */
+@media (max-width: 480px) {
+  .fab {
+    right: 20px;
+  }
+}
+
+/* ===== 训练类型概览区 ===== */
+.type-overview {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+.type-overview-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.type-overview-num {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.type-overview-label {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+.type-overview-divider {
+  width: 1px;
+  height: 32px;
+  background: var(--line);
+}
+
+.type-cat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  min-width: 120px;
+}
+
+.type-cat-chip {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sage);
+  background: var(--sage-soft);
+  padding: 4px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+/* ===== 入场动画 ===== */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
