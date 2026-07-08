@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import ExerciseTypeItem from './ExerciseTypeItem'
+import IoDialog from './IoDialog'
 import { EXERCISE_CATEGORIES } from '../data/defaults'
-import { exportExerciseTypes, importExerciseTypes } from '../utils/io'
+import { serializeExerciseTypes, parseExerciseTypesText } from '../utils/io'
 import './Module.css'
 
 /**
@@ -15,7 +16,8 @@ import './Module.css'
  */
 export default function ExerciseTypeModule({ exerciseTypes, onUpdate, onDelete, onAdd, onImport }) {
   const [toast, setToast] = useState('')
-  const [showImportMenu, setShowImportMenu] = useState(false)
+  // 导入导出弹窗:null | { mode: 'export'|'import', title, text }
+  const [dialog, setDialog] = useState(null)
 
   // 统计各分类数量
   const catCount = EXERCISE_CATEGORIES.map((cat) => ({
@@ -34,31 +36,33 @@ export default function ExerciseTypeModule({ exerciseTypes, onUpdate, onDelete, 
     setTimeout(() => setToast(''), 2500)
   }
 
-  /** 导出当前训练类型库 */
+  /** 打开导出弹窗 */
   const handleExport = () => {
     if (exerciseTypes.length === 0) {
       showToast('暂无数据可导出')
       return
     }
-    exportExerciseTypes(exerciseTypes)
-    showToast(`已导出 ${exerciseTypes.length} 个训练类型`)
+    setDialog({
+      mode: 'export',
+      title: '导出训练类型',
+      text: serializeExerciseTypes(exerciseTypes)
+    })
   }
 
-  /** 导入训练类型:弹出合并/替换选择 */
-  const handleImportClick = () => {
-    setShowImportMenu(true)
+  /** 打开导入弹窗 */
+  const handleImport = () => {
+    setDialog({
+      mode: 'import',
+      title: '导入训练类型',
+      text: ''
+    })
   }
 
-  /** 执行导入:合并模式(追加)或替换模式(覆盖) */
-  const doImport = async (mode) => {
-    setShowImportMenu(false)
-    const result = await importExerciseTypes()
-    if (!result.ok) {
-      showToast(result.error || '导入失败')
-      return
-    }
-    onImport(result.data, mode)
-    showToast(`已${mode === 'replace' ? '替换为' : '追加'} ${result.data.length} 个训练类型`)
+  /** 确认导入:关闭弹窗并回调父组件 */
+  const handleImportConfirm = (data, mode) => {
+    onImport(data, mode)
+    setDialog(null)
+    showToast(`已${mode === 'replace' ? '替换为' : '追加'} ${data.length} 个训练类型`)
   }
 
   return (
@@ -89,7 +93,7 @@ export default function ExerciseTypeModule({ exerciseTypes, onUpdate, onDelete, 
           <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
           导出
         </button>
-        <button className="io-btn" onClick={handleImportClick}>
+        <button className="io-btn" onClick={handleImport}>
           <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 21V9m0 0l-4 4m4-4l4 4M5 3h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
           导入
         </button>
@@ -133,23 +137,16 @@ export default function ExerciseTypeModule({ exerciseTypes, onUpdate, onDelete, 
         </svg>
       </button>
 
-      {/* 导入模式选择弹窗 */}
-      {showImportMenu && (
-        <div className="io-modal-overlay" onClick={() => setShowImportMenu(false)}>
-          <div className="io-modal" onClick={(e) => e.stopPropagation()}>
-            <h4 className="io-modal-title">导入训练类型</h4>
-            <p className="io-modal-desc">选择导入方式:</p>
-            <button className="io-modal-btn io-modal-btn--merge" onClick={() => doImport('merge')}>
-              追加合并 — 保留现有,添加新类型
-            </button>
-            <button className="io-modal-btn io-modal-btn--replace" onClick={() => doImport('replace')}>
-              完全替换 — 清空现有,使用导入数据
-            </button>
-            <button className="io-modal-btn io-modal-btn--cancel" onClick={() => setShowImportMenu(false)}>
-              取消
-            </button>
-          </div>
-        </div>
+      {/* 导入导出弹窗 */}
+      {dialog && (
+        <IoDialog
+          mode={dialog.mode}
+          title={dialog.title}
+          exportText={dialog.text}
+          parse={parseExerciseTypesText}
+          onImport={handleImportConfirm}
+          onClose={() => setDialog(null)}
+        />
       )}
 
       {toast && <div className="io-toast">{toast}</div>}

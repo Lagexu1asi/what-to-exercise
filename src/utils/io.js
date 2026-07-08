@@ -1,57 +1,37 @@
 /**
- * io.js —— 训练类型库与计划的导入导出工具
- * 导出:将数据序列化为 JSON 文件下载
- * 导入:读取用户上传的 JSON 文件并校验解析
+ * io.js —— 训练类型库与计划的导入导出工具(纯字符串方式,不涉及文件)
+ * 导出:将数据序列化为 JSON 字符串(供弹窗展示与复制)
+ * 导入:将用户粘贴的 JSON 字符串解析并校验规范化
  */
 
 /**
- * downloadJson —— 将数据对象序列化为 JSON 并触发浏览器下载
- * @param {*} data - 任意可序列化数据
- * @param {string} filename - 下载文件名
+ * serializeExerciseTypes —— 将训练类型库序列化为 JSON 字符串
+ * @param {Array} exerciseTypes
+ * @returns {string} 格式化的 JSON 字符串
  */
-export function downloadJson(data, filename) {
-  const json = JSON.stringify(data, null, 2)
-  const blob = new Blob([json], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  // 释放对象 URL,避免内存泄漏
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+export function serializeExerciseTypes(exerciseTypes) {
+  const payload = {
+    type: 'what-to-exercise-types',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: exerciseTypes
+  }
+  return JSON.stringify(payload, null, 2)
 }
 
 /**
- * pickFile —— 触发文件选择器,返回用户选择的 File 对象(仅接受 .json)
- * @returns {Promise<File|null>} 用户取消时返回 null
+ * serializePlan —— 将一周计划序列化为 JSON 字符串
+ * @param {Array} plan
+ * @returns {string} 格式化的 JSON 字符串
  */
-export function pickFile() {
-  return new Promise((resolve) => {
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = '.json,application/json'
-    input.onchange = () => {
-      resolve(input.files && input.files.length > 0 ? input.files[0] : null)
-    }
-    // 某些浏览器在取消选择时不触发 change,这里不做处理,保持 Promise pending
-    input.click()
-  })
-}
-
-/**
- * readFileAsText —— 将 File 对象读取为文本字符串
- * @param {File} file
- * @returns {Promise<string>}
- */
-export function readFileAsText(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result)
-    reader.onerror = () => reject(reader.error)
-    reader.readAsText(file)
-  })
+export function serializePlan(plan) {
+  const payload = {
+    type: 'what-to-exercise-plan',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: plan
+  }
+  return JSON.stringify(payload, null, 2)
 }
 
 /**
@@ -108,69 +88,35 @@ export function normalizePlan(raw) {
 }
 
 /**
- * exportExerciseTypes —— 导出训练类型库为 JSON 文件
- * @param {Array} exerciseTypes
+ * parseExerciseTypesText —— 解析用户粘贴的字符串为训练类型数组
+ * @param {string} text - 用户粘贴的 JSON 文本
+ * @returns {{ok: boolean, data?: Array, error?: string}}
  */
-export function exportExerciseTypes(exerciseTypes) {
-  const payload = {
-    type: 'what-to-exercise-types',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    data: exerciseTypes
-  }
-  const date = new Date().toISOString().slice(0, 10)
-  downloadJson(payload, `exercise-types-${date}.json`)
-}
-
-/**
- * exportPlan —— 导出一周计划为 JSON 文件
- * @param {Array} plan
- */
-export function exportPlan(plan) {
-  const payload = {
-    type: 'what-to-exercise-plan',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    data: plan
-  }
-  const date = new Date().toISOString().slice(0, 10)
-  downloadJson(payload, `plan-${date}.json`)
-}
-
-/**
- * importExerciseTypes —— 从用户选择的文件导入训练类型库
- * @returns {Promise<{ok: boolean, data?: Array, error?: string}>}
- */
-export async function importExerciseTypes() {
+export function parseExerciseTypesText(text) {
   try {
-    const file = await pickFile()
-    if (!file) return { ok: false, error: '未选择文件' }
-    const text = await readFileAsText(file)
     const parsed = JSON.parse(text)
     const raw = Array.isArray(parsed) ? parsed : parsed.data
     const data = normalizeExerciseTypes(raw)
-    if (data.length === 0) return { ok: false, error: '文件中未找到有效的训练类型' }
+    if (data.length === 0) return { ok: false, error: '未找到有效的训练类型' }
     return { ok: true, data }
   } catch (e) {
-    return { ok: false, error: '文件解析失败:' + (e.message || '未知错误') }
+    return { ok: false, error: '解析失败:' + (e.message || '未知错误') }
   }
 }
 
 /**
- * importPlan —— 从用户选择的文件导入一周计划
- * @returns {Promise<{ok: boolean, data?: Array, error?: string}>}
+ * parsePlanText —— 解析用户粘贴的字符串为一周计划数组
+ * @param {string} text - 用户粘贴的 JSON 文本
+ * @returns {{ok: boolean, data?: Array, error?: string}}
  */
-export async function importPlan() {
+export function parsePlanText(text) {
   try {
-    const file = await pickFile()
-    if (!file) return { ok: false, error: '未选择文件' }
-    const text = await readFileAsText(file)
     const parsed = JSON.parse(text)
     const raw = Array.isArray(parsed) ? parsed : parsed.data
     const data = normalizePlan(raw)
-    if (data.length === 0) return { ok: false, error: '文件中未找到有效的计划项' }
+    if (data.length === 0) return { ok: false, error: '未找到有效的计划项' }
     return { ok: true, data }
   } catch (e) {
-    return { ok: false, error: '文件解析失败:' + (e.message || '未知错误') }
+    return { ok: false, error: '解析失败:' + (e.message || '未知错误') }
   }
 }

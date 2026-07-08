@@ -1,0 +1,213 @@
+/* ===== 弹窗遮罩 ===== */
+.io-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(27, 46, 37, 0.5);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(2px);
+  animation: iodFade 0.2s ease;
+}
+
+/* ===== 弹窗主体 ===== */
+.io-dialog {
+  background: var(--paper);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 400px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+  animation: iodScale 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.io-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.io-dialog-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.io-dialog-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 22px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: all 0.15s;
+}
+
+.io-dialog-close:active {
+  background: var(--bg-warm);
+  color: var(--ink);
+}
+
+.io-dialog-body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.io-dialog-hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ===== 文本框(导出展示 / 导入粘贴) ===== */
+.io-dialog-export-text,
+.io-dialog-import-text {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--bg);
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.2s;
+  /* 移动端避免缩放 */
+  -webkit-appearance: none;
+}
+
+.io-dialog-export-text:focus,
+.io-dialog-import-text:focus {
+  border-color: var(--sage-light);
+}
+
+.io-dialog-export-text {
+  /* 导出文本只读,等宽字体便于查看 */
+  white-space: pre;
+  overflow: auto;
+}
+
+.io-dialog-import-text::placeholder {
+  color: var(--muted);
+}
+
+/* ===== 导入模式选择 ===== */
+.io-dialog-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.io-dialog-mode-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.io-dialog-mode-options {
+  display: flex;
+  gap: 8px;
+}
+
+.io-mode-btn {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-warm);
+  color: var(--ink-soft);
+  border: 1.5px solid transparent;
+  transition: all 0.15s;
+}
+
+.io-mode-btn--active {
+  background: var(--sage-soft);
+  color: var(--sage);
+  border-color: var(--sage-light);
+}
+
+.io-mode-btn--danger.io-mode-btn--active {
+  background: var(--terracotta-soft);
+  color: var(--terracotta);
+  border-color: var(--terracotta-light);
+}
+
+.io-dialog-mode-desc {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* ===== 错误提示 ===== */
+.io-dialog-error {
+  font-size: 12px;
+  color: var(--terracotta);
+  background: var(--terracotta-soft);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  line-height: 1.4;
+}
+
+/* ===== 底部按钮 ===== */
+.io-dialog-btns {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.io-dialog-btn {
+  flex: 1;
+  padding: 12px 0;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.15s;
+}
+
+.io-dialog-btn--cancel {
+  background: var(--bg-warm);
+  color: var(--ink-soft);
+}
+
+.io-dialog-btn--ok {
+  background: var(--sage);
+  color: #fff;
+}
+
+.io-dialog-btn:active {
+  transform: scale(0.97);
+}
+
+/* ===== 动画 ===== */
+@keyframes iodFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes iodScale {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
