@@ -3,6 +3,19 @@ import { CATEGORY_COLORS } from '../data/defaults'
 import './ExerciseItem.css'
 
 /**
+ * normalizeUrl —— 规范化用户输入的 URL,确保带协议头
+ * 缺少 http:// 或 https:// 时自动补 https://,避免被浏览器当作相对路径
+ * @param {string} url
+ * @returns {string}
+ */
+function normalizeUrl(url) {
+  const u = (url || '').trim()
+  if (!u) return ''
+  if (/^https?:\/\//i.test(u)) return u
+  return `https://${u}`
+}
+
+/**
  * ExerciseItem —— 单条今日锻炼项,展示训练名称/组数进度,支持逐组完成与跳转演示视频
  * @param {Object} props
  * @param {Object} props.item - 计划项(含关联的 type 训练类型信息、sets 总组数)
@@ -54,7 +67,7 @@ export default function ExerciseItem({ item, setsDone, onSetDone }) {
           {hasVideo ? (
             <a
               className="ex-title ex-title--link"
-              href={type.url}
+              href={normalizeUrl(type.url)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
