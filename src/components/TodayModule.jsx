@@ -4,15 +4,15 @@ import { WEEKDAYS } from '../data/defaults'
 import './Module.css'
 
 /**
- * TodayModule —— 今日锻炼模块:根据今日星期筛选计划项,展示待完成与已完成的锻炼
+ * TodayModule —— 今日锻炼模块:根据今日星期筛选计划项,支持逐组完成进度记录
  * @param {Object} props
  * @param {Array} props.plan - 一周计划列表 [{ id, weekday, exerciseTypeId, amount, sets }]
- * @param {Array} props.exerciseTypes - 训练类型库 [{ id, name, unit, category, defaultAmount }]
- * @param {Array} props.completedIds - 今日已完成的计划项ID数组
- * @param {Function} props.onToggle - 切换完成状态 (planItemId) => void
+ * @param {Array} props.exerciseTypes - 训练类型库 [{ id, name, unit, category, defaultAmount, url }]
+ * @param {Object} props.todayProgress - 今日完成进度 { planItemId: setsDone(已完成组数) }
+ * @param {Function} props.onSetDone - 更新某项已完成组数 (planItemId, setsDone) => void
  * @param {Function} props.onReset - 重置今日完成状态
  */
-export default function TodayModule({ plan, exerciseTypes, completedIds, onToggle, onReset }) {
+export default function TodayModule({ plan, exerciseTypes, todayProgress, onSetDone, onReset }) {
   const todayWeekday = (new Date().getDay() + 6) % 7
   const todayLabel = WEEKDAYS[todayWeekday].label
 
@@ -25,9 +25,13 @@ export default function TodayModule({ plan, exerciseTypes, completedIds, onToggl
     })
     .filter((p) => p.type) // 过滤掉训练类型已被删除的项
 
-  const completedSet = new Set(completedIds)
-  const doneCount = todayPlan.filter((p) => completedSet.has(p.id)).length
+  // 完成统计:setsDone >= sets 视为完成
+  const getSetsDone = (id) => todayProgress[id] || 0
+  const doneCount = todayPlan.filter((p) => getSetsDone(p.id) >= p.sets).length
   const total = todayPlan.length
+  // 总组数进度
+  const totalSets = todayPlan.reduce((sum, p) => sum + p.sets, 0)
+  const doneSets = todayPlan.reduce((sum, p) => sum + Math.min(getSetsDone(p.id), p.sets), 0)
 
   // 按训练分类分组展示
   const usedCats = [...new Set(todayPlan.map((p) => p.type.category))]
@@ -39,7 +43,7 @@ export default function TodayModule({ plan, exerciseTypes, completedIds, onToggl
           done={doneCount}
           total={total}
           tone="sage"
-          label={`今日 ${todayLabel} · 共 ${total} 项 · 已完成 ${doneCount}`}
+          label={`今日 ${todayLabel} · ${total} 项 · 完成 ${doneSets}/${totalSets} 组`}
         />
         {total > 0 && (
           <button className="reset-btn" onClick={onReset}>重置</button>
@@ -56,7 +60,7 @@ export default function TodayModule({ plan, exerciseTypes, completedIds, onToggl
         <div className="groups">
           {usedCats.map((cat) => {
             const items = todayPlan.filter((p) => p.type.category === cat)
-            const catDone = items.filter((p) => completedSet.has(p.id)).length
+            const catDone = items.filter((p) => getSetsDone(p.id) >= p.sets).length
             return (
               <div key={cat} className="group">
                 <div className="group-head">
@@ -70,8 +74,8 @@ export default function TodayModule({ plan, exerciseTypes, completedIds, onToggl
                     <ExerciseItem
                       key={p.id}
                       item={p}
-                      done={completedSet.has(p.id)}
-                      onToggle={onToggle}
+                      setsDone={getSetsDone(p.id)}
+                      onSetDone={onSetDone}
                     />
                   ))}
                 </ul>

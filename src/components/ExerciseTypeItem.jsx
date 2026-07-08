@@ -15,7 +15,8 @@ export default function ExerciseTypeItem({ type, onUpdate, onDelete }) {
     name: type.name,
     unit: type.unit,
     category: type.category,
-    defaultAmount: type.defaultAmount
+    defaultAmount: type.defaultAmount,
+    url: type.url || ''
   })
   const catColor = CATEGORY_COLORS[type.category] || '#9A9388'
 
@@ -27,7 +28,8 @@ export default function ExerciseTypeItem({ type, onUpdate, onDelete }) {
       name,
       unit: draft.unit,
       category: draft.category,
-      defaultAmount: Math.max(0, Number(draft.defaultAmount) || 0)
+      defaultAmount: Math.max(0, Number(draft.defaultAmount) || 0),
+      url: (draft.url || '').trim()
     })
     setExpanded(false)
   }
@@ -38,7 +40,8 @@ export default function ExerciseTypeItem({ type, onUpdate, onDelete }) {
       name: type.name,
       unit: type.unit,
       category: type.category,
-      defaultAmount: type.defaultAmount
+      defaultAmount: type.defaultAmount,
+      url: type.url || ''
     })
     setExpanded(true)
   }
@@ -120,6 +123,18 @@ export default function ExerciseTypeItem({ type, onUpdate, onDelete }) {
               className="etype-input"
               value={draft.defaultAmount}
               onChange={(e) => setDraft({ ...draft, defaultAmount: e.target.value })}
+            />
+          </label>
+
+          <label className="etype-field">
+            <span className="etype-field-label">演示视频 URL(可选)</span>
+            <input
+              type="url"
+              className="etype-input"
+              value={draft.url}
+              onChange={(e) => setDraft({ ...draft, url: e.target.value })}
+              placeholder="如 https://www.bilibili.com/video/..."
+              inputMode="url"
             />
           </label>
 

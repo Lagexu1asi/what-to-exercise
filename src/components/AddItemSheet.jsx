@@ -30,6 +30,7 @@ export default function AddItemSheet({ type, exerciseTypes, defaultWeekday, onAd
   const [category, setCategory] = useState(EXERCISE_CATEGORIES[0])
   const [unit, setUnit] = useState(EXERCISE_UNITS[0])
   const [defaultAmount, setDefaultAmount] = useState(10)
+  const [url, setUrl] = useState('')
 
   /** 选中训练类型变化时,同步默认训练量 */
   useEffect(() => {
@@ -47,7 +48,7 @@ export default function AddItemSheet({ type, exerciseTypes, defaultWeekday, onAd
   const handleAddExercise = () => {
     const n = name.trim()
     if (!n) return
-    onAdd(n, category, unit, Math.max(0, Number(defaultAmount) || 0))
+    onAdd(n, category, unit, Math.max(0, Number(defaultAmount) || 0), (url || '').trim())
   }
 
   const sheetTitle = type === 'plan' ? '添加训练到计划' : '添加训练类型'
@@ -182,6 +183,19 @@ export default function AddItemSheet({ type, exerciseTypes, defaultWeekday, onAd
                 value={defaultAmount}
                 onChange={(e) => setDefaultAmount(e.target.value)}
                 placeholder="如:20"
+              />
+            </label>
+
+            {/* 演示视频 URL(可选) */}
+            <label className="sheet-field">
+              <span className="sheet-label">演示视频 URL(可选)</span>
+              <input
+                type="url"
+                className="sheet-input"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="如 https://www.bilibili.com/video/..."
+                inputMode="url"
               />
             </label>
           </>

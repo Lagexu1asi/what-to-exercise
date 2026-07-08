@@ -65,7 +65,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -82,10 +82,34 @@
   transition: all 0.25s ease;
 }
 
-.ex-item--done .ex-title {
+/* 视频超链接标题 */
+.ex-title--link {
+  color: var(--sage);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-bottom: 1px dashed var(--sage-light);
+  padding-bottom: 1px;
+  transition: color 0.15s;
+}
+
+.ex-title--link:active {
+  color: var(--sage-light);
+  opacity: 0.7;
+}
+
+.ex-link-icon {
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.ex-item--done .ex-title,
+.ex-item--done .ex-title--link {
   color: var(--muted);
   text-decoration: line-through;
   text-decoration-color: var(--sage-light);
+  border-bottom-color: transparent;
 }
 
 .ex-cat {
@@ -99,28 +123,81 @@
 .ex-detail {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   font-size: 13px;
   color: var(--ink-soft);
+  flex-wrap: wrap;
 }
 
-.ex-sets {
+.ex-amount {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ex-item--done .ex-amount {
+  color: var(--muted);
+}
+
+/* 单组展示 */
+.ex-sets-single {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* 多组进度区 */
+.ex-sets-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ex-sets-count {
+  font-size: 12px;
   font-weight: 600;
   color: var(--sage);
 }
 
-.ex-sep {
+.ex-item--done .ex-sets-count {
   color: var(--muted);
 }
 
-.ex-amount {
-  font-weight: 500;
+/* 组数进度点 */
+.ex-sets-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.ex-item--done .ex-detail {
-  color: var(--muted);
+.ex-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: all 0.2s ease;
 }
 
-.ex-item--done .ex-sets {
-  color: var(--muted);
+.ex-dot--done {
+  background: var(--sage);
+  transform: scale(1.15);
+}
+
+.ex-item--done .ex-dot--done {
+  background: var(--muted);
+}
+
+/* 完成一组按钮 */
+.ex-add-set {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--sage);
+  padding: 3px 10px;
+  border-radius: 10px;
+  line-height: 1.4;
+  transition: all 0.15s;
+}
+
+.ex-add-set:active {
+  transform: scale(0.88);
+  background: var(--sage-light);
 }

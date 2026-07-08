@@ -207,6 +207,143 @@
   white-space: nowrap;
 }
 
+/* ===== 导入导出工具条 ===== */
+.io-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.io-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  transition: all 0.15s;
+}
+
+.io-btn:active {
+  transform: scale(0.97);
+  background: var(--sage-soft);
+  color: var(--sage);
+  border-color: var(--sage-light);
+}
+
+/* ===== 导入模式选择弹窗 ===== */
+.io-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(27, 46, 37, 0.45);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  backdrop-filter: blur(2px);
+  animation: ioFadeIn 0.2s ease;
+}
+
+.io-modal {
+  background: var(--paper);
+  border-radius: var(--radius-lg);
+  padding: 24px 20px 16px;
+  width: 100%;
+  max-width: 360px;
+  box-shadow: var(--shadow-lg);
+  animation: ioScaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.io-modal-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+.io-modal-desc {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.io-modal-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  transition: all 0.15s;
+}
+
+.io-modal-btn:active {
+  transform: scale(0.98);
+}
+
+.io-modal-btn--merge {
+  background: var(--sage-soft);
+  color: var(--sage);
+}
+
+.io-modal-btn--replace {
+  background: var(--terracotta-soft);
+  color: var(--terracotta);
+}
+
+.io-modal-btn--cancel {
+  background: var(--bg-warm);
+  color: var(--ink-soft);
+  text-align: center;
+  margin-top: 4px;
+}
+
+/* ===== Toast 提示 ===== */
+.io-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + var(--safe-bottom));
+  transform: translateX(-50%);
+  background: rgba(27, 46, 37, 0.92);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 18px;
+  border-radius: 20px;
+  z-index: 200;
+  box-shadow: var(--shadow-md);
+  animation: ioToastIn 0.25s ease;
+  max-width: 80vw;
+  text-align: center;
+}
+
+@keyframes ioFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ioScaleIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ioToastIn {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
 /* ===== 入场动画 ===== */
 @keyframes fadeUp {
   from {

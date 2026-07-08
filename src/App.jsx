@@ -14,20 +14,20 @@ import {
 import "./App.css";
 
 /**
- * App —— 应用根组件,管理四模块数据(训练类型/计划/今日完成/体重记录)与页签切换
- * 数据全部持久化到 localStorage,今日完成记录按日期独立存储,无需每日重置
+ * App —— 应用根组件,管理四模块数据(训练类型/计划/今日完成进度/体重记录)与页签切换
+ * 数据全部持久化到 localStorage,今日完成进度按日期独立存储(记录每项已完成组数)
  */
 export default function App() {
   const [tab, setTab] = useState("today");
 
-  // 训练类型库:{ id, name, unit, category, defaultAmount }
+  // 训练类型库:{ id, name, unit, category, defaultAmount, url }
   const [exerciseTypes, setExerciseTypes] = useLocalStorage(
     "we_exerciseTypes",
     DEFAULT_EXERCISE_TYPES
   );
   // 一周训练计划:{ id, weekday, exerciseTypeId, amount, sets }
   const [plan, setPlan] = useLocalStorage("we_plan", DEFAULT_PLAN);
-  // 今日完成记录:按日期存储 { 'YYYY-MM-DD': [planItemId, ...] }
+  // 今日完成进度:按日期存储 { 'YYYY-MM-DD': { planItemId: setsDone } }
   const [todayLog, setTodayLog] = useLocalStorage("we_todayLog", {});
   // 体重记录:[{ id, date, weight }]
   const [weightRecords, setWeightRecords] = useLocalStorage(
@@ -42,29 +42,41 @@ export default function App() {
   // 计划页添加时默认选中的星期(由计划页传入)
   const [sheetWeekday, setSheetWeekday] = useState(0);
 
-  // 当日完成记录
+  // 当日完成进度(兼容旧版数组结构:旧 [id] 等价于新 { id: sets })
   const todayKey = getTodayKey();
-  const completedIds = todayLog[todayKey] || [];
+  const rawToday = todayLog[todayKey]
+  const todayProgress = (() => {
+    if (!rawToday) return {}
+    // 兼容旧版数组结构:[id1, id2] => { id1: 999, id2: 999 }(视为已完成)
+    if (Array.isArray(rawToday)) {
+      const obj = {}
+      rawToday.forEach((id) => { obj[id] = 999 })
+      return obj
+    }
+    return rawToday
+  })()
 
-  /* ===== 今日完成记录操作 ===== */
+  /* ===== 今日完成进度操作 ===== */
 
-  /** 切换某条计划项的完成状态(添加/移除当日完成列表) */
-  const toggleComplete = useCallback(
-    (planItemId) => {
+  /** 更新某条计划项的已完成组数;组数为 0 时移除该条记录 */
+  const setSetsDone = useCallback(
+    (planItemId, setsDone) => {
       setTodayLog((prev) => {
-        const todayList = prev[todayKey] || [];
-        const next = todayList.includes(planItemId)
-          ? todayList.filter((id) => id !== planItemId)
-          : [...todayList, planItemId];
-        return { ...prev, [todayKey]: next };
-      });
+        const dayLog = Array.isArray(prev[todayKey]) ? {} : { ...(prev[todayKey] || {}) }
+        if (setsDone <= 0) {
+          delete dayLog[planItemId]
+        } else {
+          dayLog[planItemId] = setsDone
+        }
+        return { ...prev, [todayKey]: dayLog }
+      })
     },
     [todayKey, setTodayLog]
   );
 
-  /** 重置今日完成记录(清空当日列表) */
+  /** 重置今日完成记录(清空当日进度) */
   const resetTodayLog = useCallback(() => {
-    setTodayLog((prev) => ({ ...prev, [todayKey]: [] }));
+    setTodayLog((prev) => ({ ...prev, [todayKey]: {} }));
   }, [todayKey, setTodayLog]);
 
   /* ===== 计划操作 ===== */
@@ -110,6 +122,18 @@ export default function App() {
     [setPlan]
   );
 
+  /** 导入一周计划:merge 追加,replace 替换 */
+  const importPlanData = useCallback(
+    (data, mode) => {
+      if (mode === "replace") {
+        setPlan(data);
+      } else {
+        setPlan((prev) => [...prev, ...data]);
+      }
+    },
+    [setPlan]
+  );
+
   /* ===== 训练类型操作 ===== */
 
   /** 更新训练类型(局部字段合并) */
@@ -132,15 +156,27 @@ export default function App() {
     [setExerciseTypes, setPlan]
   );
 
-  /** 添加训练类型 */
+  /** 添加训练类型(含可选 url 演示视频地址) */
   const addExerciseType = useCallback(
-    (name, category, unit, defaultAmount) => {
+    (name, category, unit, defaultAmount, url = "") => {
       const id = `e${Date.now()}`;
       setExerciseTypes((prev) => [
         ...prev,
-        { id, name, category, unit, defaultAmount },
+        { id, name, category, unit, defaultAmount, url },
       ]);
       setSheetOpen(false);
+    },
+    [setExerciseTypes]
+  );
+
+  /** 导入训练类型库:merge 追加,replace 替换 */
+  const importExerciseTypesData = useCallback(
+    (data, mode) => {
+      if (mode === "replace") {
+        setExerciseTypes(data);
+      } else {
+        setExerciseTypes((prev) => [...prev, ...data]);
+      }
     },
     [setExerciseTypes]
   );
@@ -211,8 +247,8 @@ export default function App() {
           <TodayModule
             plan={plan}
             exerciseTypes={exerciseTypes}
-            completedIds={completedIds}
-            onToggle={toggleComplete}
+            todayProgress={todayProgress}
+            onSetDone={setSetsDone}
             onReset={resetTodayLog}
           />
         )}
@@ -226,6 +262,7 @@ export default function App() {
             onDelete={deletePlanItem}
             onAdd={openSheet}
             defaultWeekday={sheetWeekday}
+            onImport={importPlanData}
           />
         )}
 
@@ -235,6 +272,7 @@ export default function App() {
             onUpdate={updateExerciseType}
             onDelete={deleteExerciseType}
             onAdd={() => openSheet()}
+            onImport={importExerciseTypesData}
           />
         )}
 

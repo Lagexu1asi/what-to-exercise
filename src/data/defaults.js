@@ -26,22 +26,23 @@ export const CATEGORY_COLORS = {
 }
 
 // 默认训练类型库(首次使用时注入)
-// 结构:{ id, name, unit, category, defaultAmount }
+// 结构:{ id, name, unit, category, defaultAmount, url }
+// url 为 B 站等训练演示视频地址,可为空字符串
 export const DEFAULT_EXERCISE_TYPES = [
-  { id: 'e1', name: '俯卧撑', unit: '个', category: '力量', defaultAmount: 20 },
-  { id: 'e2', name: '深蹲', unit: '个', category: '力量', defaultAmount: 30 },
-  { id: 'e3', name: '引体向上', unit: '个', category: '力量', defaultAmount: 8 },
-  { id: 'e4', name: '弓步蹲', unit: '个', category: '力量', defaultAmount: 20 },
-  { id: 'e5', name: '哑铃推举', unit: '个', category: '力量', defaultAmount: 15 },
-  { id: 'e6', name: '跑步', unit: 'km', category: '有氧', defaultAmount: 5 },
-  { id: 'e7', name: '跳绳', unit: '分钟', category: '有氧', defaultAmount: 10 },
-  { id: 'e8', name: '开合跳', unit: '个', category: '有氧', defaultAmount: 50 },
-  { id: 'e9', name: '平板支撑', unit: '秒', category: '核心', defaultAmount: 60 },
-  { id: 'e10', name: '卷腹', unit: '个', category: '核心', defaultAmount: 30 },
-  { id: 'e11', name: '俄罗斯转体', unit: '个', category: '核心', defaultAmount: 40 },
-  { id: 'e12', name: '拉伸放松', unit: '分钟', category: '柔韧', defaultAmount: 15 },
-  { id: 'e13', name: '高抬腿', unit: '秒', category: '爆发', defaultAmount: 30 },
-  { id: 'e14', name: '波比跳', unit: '个', category: '爆发', defaultAmount: 15 }
+  { id: 'e1', name: '俯卧撑', unit: '个', category: '力量', defaultAmount: 20, url: '' },
+  { id: 'e2', name: '深蹲', unit: '个', category: '力量', defaultAmount: 30, url: '' },
+  { id: 'e3', name: '引体向上', unit: '个', category: '力量', defaultAmount: 8, url: '' },
+  { id: 'e4', name: '弓步蹲', unit: '个', category: '力量', defaultAmount: 20, url: '' },
+  { id: 'e5', name: '哑铃推举', unit: '个', category: '力量', defaultAmount: 15, url: '' },
+  { id: 'e6', name: '跑步', unit: 'km', category: '有氧', defaultAmount: 5, url: '' },
+  { id: 'e7', name: '跳绳', unit: '分钟', category: '有氧', defaultAmount: 10, url: '' },
+  { id: 'e8', name: '开合跳', unit: '个', category: '有氧', defaultAmount: 50, url: '' },
+  { id: 'e9', name: '平板支撑', unit: '秒', category: '核心', defaultAmount: 60, url: '' },
+  { id: 'e10', name: '卷腹', unit: '个', category: '核心', defaultAmount: 30, url: '' },
+  { id: 'e11', name: '俄罗斯转体', unit: '个', category: '核心', defaultAmount: 40, url: '' },
+  { id: 'e12', name: '拉伸放松', unit: '分钟', category: '柔韧', defaultAmount: 15, url: '' },
+  { id: 'e13', name: '高抬腿', unit: '秒', category: '爆发', defaultAmount: 30, url: '' },
+  { id: 'e14', name: '波比跳', unit: '个', category: '爆发', defaultAmount: 15, url: '' }
 ]
 
 // 默认一周训练计划(首次使用时注入)

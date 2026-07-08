@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:single": "vite build --config vite.single.config.js",
+    "icons": "node scripts/generate-icons.js",
     "preview": "vite preview --host"
   },
   "dependencies": {
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
+    "sharp": "^0.35.3",
     "vite": "^5.4.11",
     "vite-plugin-pwa": "^0.21.1",
     "vite-plugin-singlefile": "^2.3.3"
