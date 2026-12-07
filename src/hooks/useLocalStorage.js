@@ -191,15 +191,65 @@ export function sumFoodLogKcal(dayItems, foods) {
 }
 
 /**
+ * emptyDayMeals —— 生成空白的按餐次分组的当日摄入结构
+ * @returns {Object} { 早餐:[], 午餐:[], 晚餐:[], 加餐:[] }
+ */
+export function emptyDayMeals() {
+  return { 早餐: [], 午餐: [], 晚餐: [], 加餐: [] }
+}
+
+/**
+ * normalizeDayMeals —— 将某日摄入数据规范化为按餐次分组结构
+ * 兼容旧版数组结构:旧 [{ id, foodId, grams }] 全部归入「加餐」
+ * @param {*} dayValue - 某日原始数据(数组/对象/undefined)
+ * @returns {Object} { 早餐:[], 午餐:[], 晚餐:[], 加餐:[] }
+ */
+export function normalizeDayMeals(dayValue) {
+  const base = emptyDayMeals()
+  if (Array.isArray(dayValue)) {
+    base['加餐'] = dayValue
+    return base
+  }
+  if (dayValue && typeof dayValue === 'object') {
+    base['早餐'] = Array.isArray(dayValue['早餐']) ? dayValue['早餐'] : []
+    base['午餐'] = Array.isArray(dayValue['午餐']) ? dayValue['午餐'] : []
+    base['晚餐'] = Array.isArray(dayValue['晚餐']) ? dayValue['晚餐'] : []
+    base['加餐'] = Array.isArray(dayValue['加餐']) ? dayValue['加餐'] : []
+  }
+  return base
+}
+
+/**
+ * sumDayMealsKcal —— 计算按餐次分组的某日摄入总热量
+ * @param {Object} dayMeals - 当日摄入 { 早餐:[], 午餐:[], 晚餐:[], 加餐:[] }
+ * @param {Array} foods - 食物库
+ * @returns {number} 总热量(kcal)
+ */
+export function sumDayMealsKcal(dayMeals, foods) {
+  if (!dayMeals || typeof dayMeals !== 'object' || Array.isArray(dayMeals)) return 0
+  let total = 0
+  Object.keys(dayMeals).forEach((meal) => {
+    const items = dayMeals[meal]
+    if (!Array.isArray(items)) return
+    items.forEach((item) => {
+      const food = foods.find((f) => f.id === item.foodId)
+      total += foodKcal(food, item.grams)
+    })
+  })
+  return total
+}
+
+/**
  * computeExerciseBurn —— 计算某日运动消耗的总热量
- * 运动消耗 = Σ(计划项训练量 × 已完成组数 × 每单位卡路里)
+ * 运动消耗 = Σ(计划项训练量 × 已完成组数 × 每单位卡路里) × 强度因子
  * @param {Array} plan - 一周计划 [{ id, weekday, exerciseTypeId, amount, sets }]
  * @param {Array} exerciseTypes - 训练类型库(含 caloriePerUnit)
  * @param {Object} todayProgress - 某日完成进度 { planItemId: setsDone }
  * @param {number} weekday - 星期索引(0=周一)
+ * @param {number} factor - 训练强度因子(低0.5/中1/高1.5),默认1
  * @returns {number} 当日运动消耗(kcal),四舍五入取整
  */
-export function computeExerciseBurn(plan, exerciseTypes, todayProgress, weekday) {
+export function computeExerciseBurn(plan, exerciseTypes, todayProgress, weekday, factor = 1) {
   const dayPlan = plan.filter((p) => p.weekday === weekday)
   let total = 0
   dayPlan.forEach((p) => {
@@ -209,5 +259,5 @@ export function computeExerciseBurn(plan, exerciseTypes, todayProgress, weekday)
     const calPerUnit = Number(type.caloriePerUnit) || 0
     total += (Number(p.amount) || 0) * setsDone * calPerUnit
   })
-  return Math.round(total)
+  return Math.round(total * factor)
 }

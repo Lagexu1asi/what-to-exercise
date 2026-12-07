@@ -31,6 +31,19 @@ export const FOOD_CATEGORIES = ['主食', '肉蛋', '蔬菜', '水果', '奶豆'
 // 食物红绿灯分级:suitable 字段取值
 export const SUITABLE_TYPES = ['适合', '中性', '不宜']
 
+// 餐次类型(摄入记录按餐次分组)
+export const MEAL_TYPES = ['早餐', '午餐', '晚餐', '加餐']
+
+// 训练强度三档(作用于当天训练量与消耗,因子为训练量倍数)
+export const INTENSITY = [
+  { key: 'low', label: '低', factor: 0.5 },
+  { key: 'mid', label: '中', factor: 1 },
+  { key: 'high', label: '高', factor: 1.5 }
+]
+
+// 摄入页「常用」食物(置顶显示,id 引用食物库)
+export const FAVORITE_FOOD_IDS = ['f68', 'f21', 'f7']
+
 // 默认训练类型库(首次使用时注入)
 // 结构:{ id, name, unit, category, defaultAmount, caloriePerUnit, url }
 // caloriePerUnit 为每单位消耗卡路里(kcal),以 60kg 参考体重按 MET 值折算:
@@ -55,28 +68,37 @@ export const DEFAULT_EXERCISE_TYPES = [
 
 // 默认一周训练计划(首次使用时注入)
 // 结构:{ id, weekday(0-6 周一-周日), exerciseTypeId, amount, sets }
+// 减脂为主 + 腹肌为辅,全部无器械,周日休息
 export const DEFAULT_PLAN = [
-  // 周一:上肢力量
-  { id: 'p1', weekday: 0, exerciseTypeId: 'e1', amount: 20, sets: 3 },
-  { id: 'p2', weekday: 0, exerciseTypeId: 'e3', amount: 8, sets: 3 },
-  { id: 'p3', weekday: 0, exerciseTypeId: 'e5', amount: 15, sets: 3 },
-  // 周二:有氧
-  { id: 'p4', weekday: 1, exerciseTypeId: 'e6', amount: 5, sets: 1 },
-  { id: 'p5', weekday: 1, exerciseTypeId: 'e7', amount: 10, sets: 3 },
-  // 周三:核心
-  { id: 'p6', weekday: 2, exerciseTypeId: 'e9', amount: 60, sets: 3 },
-  { id: 'p7', weekday: 2, exerciseTypeId: 'e10', amount: 30, sets: 3 },
-  { id: 'p8', weekday: 2, exerciseTypeId: 'e11', amount: 40, sets: 3 },
-  // 周四:下肢力量
-  { id: 'p9', weekday: 3, exerciseTypeId: 'e2', amount: 30, sets: 3 },
-  { id: 'p10', weekday: 3, exerciseTypeId: 'e4', amount: 20, sets: 3 },
-  // 周五:全身爆发
-  { id: 'p11', weekday: 4, exerciseTypeId: 'e13', amount: 30, sets: 4 },
-  { id: 'p12', weekday: 4, exerciseTypeId: 'e14', amount: 15, sets: 3 },
-  { id: 'p13', weekday: 4, exerciseTypeId: 'e8', amount: 50, sets: 3 },
-  // 周六:有氧 + 拉伸
-  { id: 'p14', weekday: 5, exerciseTypeId: 'e6', amount: 5, sets: 1 },
-  { id: 'p15', weekday: 5, exerciseTypeId: 'e12', amount: 15, sets: 1 },
+  // 周一:有氧 + 核心
+  { id: 'p1', weekday: 0, exerciseTypeId: 'e7', amount: 10, sets: 3 },
+  { id: 'p2', weekday: 0, exerciseTypeId: 'e14', amount: 15, sets: 3 },
+  { id: 'p3', weekday: 0, exerciseTypeId: 'e9', amount: 60, sets: 3 },
+  { id: 'p4', weekday: 0, exerciseTypeId: 'e10', amount: 30, sets: 3 },
+  // 周二:有氧 + 上肢 + 核心
+  { id: 'p5', weekday: 1, exerciseTypeId: 'e6', amount: 5, sets: 1 },
+  { id: 'p6', weekday: 1, exerciseTypeId: 'e1', amount: 20, sets: 3 },
+  { id: 'p7', weekday: 1, exerciseTypeId: 'e11', amount: 40, sets: 3 },
+  // 周三:有氧 + 核心
+  { id: 'p8', weekday: 2, exerciseTypeId: 'e8', amount: 50, sets: 3 },
+  { id: 'p9', weekday: 2, exerciseTypeId: 'e13', amount: 30, sets: 4 },
+  { id: 'p10', weekday: 2, exerciseTypeId: 'e9', amount: 60, sets: 3 },
+  { id: 'p11', weekday: 2, exerciseTypeId: 'e10', amount: 30, sets: 3 },
+  // 周四:有氧 + 下肢 + 核心
+  { id: 'p12', weekday: 3, exerciseTypeId: 'e7', amount: 10, sets: 3 },
+  { id: 'p13', weekday: 3, exerciseTypeId: 'e14', amount: 15, sets: 3 },
+  { id: 'p14', weekday: 3, exerciseTypeId: 'e2', amount: 30, sets: 3 },
+  { id: 'p15', weekday: 3, exerciseTypeId: 'e11', amount: 40, sets: 3 },
+  // 周五:有氧 + 上肢 + 核心
+  { id: 'p16', weekday: 4, exerciseTypeId: 'e6', amount: 5, sets: 1 },
+  { id: 'p17', weekday: 4, exerciseTypeId: 'e1', amount: 20, sets: 3 },
+  { id: 'p18', weekday: 4, exerciseTypeId: 'e9', amount: 60, sets: 3 },
+  { id: 'p19', weekday: 4, exerciseTypeId: 'e10', amount: 30, sets: 3 },
+  // 周六:有氧 + 拉伸 + 核心
+  { id: 'p20', weekday: 5, exerciseTypeId: 'e8', amount: 50, sets: 3 },
+  { id: 'p21', weekday: 5, exerciseTypeId: 'e7', amount: 10, sets: 3 },
+  { id: 'p22', weekday: 5, exerciseTypeId: 'e12', amount: 15, sets: 1 },
+  { id: 'p23', weekday: 5, exerciseTypeId: 'e10', amount: 30, sets: 3 }
   // 周日:休息日(无计划项)
 ]
 
@@ -104,6 +126,7 @@ export const DEFAULT_FOODS = [
   // ===== 肉蛋 =====
   { id: 'f11', name: '鸡胸肉', category: '肉蛋', kcalPer100g: 118, suitable: '适合' },
   { id: 'f12', name: '鸡蛋', category: '肉蛋', kcalPer100g: 139, suitable: '适合' },
+  { id: 'f68', name: '煎蛋', category: '肉蛋', kcalPer100g: 144, suitable: '适合' },
   { id: 'f13', name: '鸡腿肉', category: '肉蛋', kcalPer100g: 181, suitable: '中性' },
   { id: 'f14', name: '瘦牛肉', category: '肉蛋', kcalPer100g: 106, suitable: '适合' },
   { id: 'f15', name: '五花肉', category: '肉蛋', kcalPer100g: 568, suitable: '不宜' },
@@ -171,6 +194,76 @@ export const DEFAULT_FOODS = [
   { id: 'f65', name: '食用油', category: '其他', kcalPer100g: 899, suitable: '不宜' },
   { id: 'f66', name: '白糖', category: '其他', kcalPer100g: 400, suitable: '不宜' },
   { id: 'f67', name: '沙拉酱', category: '其他', kcalPer100g: 680, suitable: '不宜' }
+]
+
+// 默认减脂套餐(首次使用时注入)
+// 结构:{ id, name, mealType, items:[{ foodId, grams }] }
+//   mealType: MEAL_TYPES 之一;items 引用食物库 foodId,克重可改
+export const DEFAULT_MEAL_SETS = [
+  {
+    id: 'ms1',
+    name: '全麦蛋奶早餐',
+    mealType: '早餐',
+    items: [
+      { foodId: 'f4', grams: 50 },
+      { foodId: 'f12', grams: 50 },
+      { foodId: 'f40', grams: 250 },
+      { foodId: 'f22', grams: 100 }
+    ]
+  },
+  {
+    id: 'ms2',
+    name: '燕麦牛奶早餐',
+    mealType: '早餐',
+    items: [
+      { foodId: 'f3', grams: 40 },
+      { foodId: 'f40', grams: 250 },
+      { foodId: 'f12', grams: 50 },
+      { foodId: 'f29', grams: 100 }
+    ]
+  },
+  {
+    id: 'ms3',
+    name: '鸡胸西兰花午餐',
+    mealType: '午餐',
+    items: [
+      { foodId: 'f2', grams: 150 },
+      { foodId: 'f11', grams: 100 },
+      { foodId: 'f21', grams: 150 }
+    ]
+  },
+  {
+    id: 'ms4',
+    name: '虾仁土豆午餐',
+    mealType: '午餐',
+    items: [
+      { foodId: 'f1', grams: 150 },
+      { foodId: 'f18', grams: 100 },
+      { foodId: 'f7', grams: 100 },
+      { foodId: 'f21', grams: 100 }
+    ]
+  },
+  {
+    id: 'ms5',
+    name: '高蛋白晚餐',
+    mealType: '晚餐',
+    items: [
+      { foodId: 'f6', grams: 100 },
+      { foodId: 'f18', grams: 100 },
+      { foodId: 'f11', grams: 80 },
+      { foodId: 'f22', grams: 100 }
+    ]
+  },
+  {
+    id: 'ms6',
+    name: '蛋白加餐',
+    mealType: '加餐',
+    items: [
+      { foodId: 'f38', grams: 100 },
+      { foodId: 'f29', grams: 100 },
+      { foodId: 'f12', grams: 50 }
+    ]
+  }
 ]
 
 // 默认每日热量目标(kcal),用于「今日」页热量差环形计算

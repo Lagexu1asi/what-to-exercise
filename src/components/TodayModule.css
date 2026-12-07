@@ -160,3 +160,48 @@
   color: var(--muted);
   letter-spacing: 0.03em;
 }
+
+/* ===== 训练强度切换 ===== */
+.intensity-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+  animation: fadeUp 0.4s ease;
+}
+
+.intensity-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.intensity-seg {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-warm);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+}
+
+.intensity-btn {
+  min-width: 42px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: all 0.2s;
+}
+
+.intensity-btn--active {
+  background: var(--sage);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}

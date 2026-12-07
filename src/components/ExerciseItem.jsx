@@ -16,14 +16,26 @@ function normalizeUrl(url) {
 }
 
 /**
+ * formatAmount —— 格式化训练量数字:整数直接显示,小数保留一位
+ * @param {number} n
+ * @returns {string|number}
+ */
+function formatAmount(n) {
+  if (Number.isInteger(n)) return n
+  return Math.round(n * 10) / 10
+}
+
+/**
  * ExerciseItem —— 单条今日锻炼项,展示训练名称/组数进度,支持逐组完成与跳转演示视频
  * @param {Object} props
  * @param {Object} props.item - 计划项(含关联的 type 训练类型信息、sets 总组数)
  * @param {number} props.setsDone - 当前已完成组数(0 ~ sets)
  * @param {Function} props.onSetDone - 更新已完成组数 (id, setsDone) => void
+ * @param {number} props.factor - 训练强度因子(默认1)
  */
-export default function ExerciseItem({ item, setsDone, onSetDone }) {
+export default function ExerciseItem({ item, setsDone, onSetDone, factor = 1 }) {
   const { type, amount, sets } = item
+  const scaledAmount = amount * factor
   const [animating, setAnimating] = useState(false)
   const done = setsDone >= sets
   const catColor = CATEGORY_COLORS[type.category] || '#9A9388'
@@ -92,10 +104,10 @@ export default function ExerciseItem({ item, setsDone, onSetDone }) {
           </span>
         </div>
         <div className="ex-detail">
-          <span className="ex-amount">{amount} {type.unit}</span>
+          <span className="ex-amount">{formatAmount(scaledAmount)} {type.unit}</span>
           {type.caloriePerUnit > 0 && (
             <span className="ex-burn">
-              约 {Math.round(amount * setsDone * type.caloriePerUnit)} kcal
+              约 {Math.round(scaledAmount * setsDone * type.caloriePerUnit)} kcal
             </span>
           )}
           {sets > 1 ? (

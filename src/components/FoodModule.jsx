@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import IoDialog from './IoDialog'
-import { FOOD_CATEGORIES, SUITABLE_TYPES } from '../data/defaults'
-import { foodKcal, sumFoodLogKcal, getTodayKey } from '../hooks/useLocalStorage'
+import { FOOD_CATEGORIES, SUITABLE_TYPES, MEAL_TYPES, FAVORITE_FOOD_IDS } from '../data/defaults'
+import { foodKcal, sumFoodLogKcal, sumDayMealsKcal, getTodayKey, normalizeDayMeals } from '../hooks/useLocalStorage'
 import { serializeFoods, parseFoodsText, serializeFoodLog, parseFoodLogText } from '../utils/io'
 import './Module.css'
 import './FoodModule.css'
@@ -15,31 +15,39 @@ const SUITABLE_META = {
 
 /**
  * FoodModule —— 饮食模块:内含「摄入 / 红绿灯 / 食物库」三个子页签
- * 摄入页记录当日饮食并算热量;红绿灯页按适合/中性/不宜展示食物;食物库支持增删与导入导出
+ * 摄入页按餐次记录饮食并算热量,支持减脂套餐一键记入;红绿灯页按适合/中性/不宜展示食物;食物库支持增删与导入导出
  * @param {Object} props
  * @param {Array} props.foods - 食物库 [{ id, name, category, kcalPer100g, suitable }]
- * @param {Object} props.foodLog - 摄入记录 { 'YYYY-MM-DD': [{ id, foodId, grams }] }
- * @param {Function} props.onAddFoodLog - 添加摄入记录 (foodId, grams) => void
+ * @param {Object} props.foodLog - 摄入记录 { 'YYYY-MM-DD': { 早餐:[], 午餐:[], 晚餐:[], 加餐:[] } }
+ * @param {Array} props.mealSets - 减脂套餐 [{ id, name, mealType, items:[{ foodId, grams }] }]
+ * @param {Function} props.onAddFoodLog - 添加摄入记录 (foodId, grams, mealType) => void
+ * @param {Function} props.onAddMealItems - 批量记入套餐食材 (mealType, items) => void
  * @param {Function} props.onDeleteFoodLog - 删除摄入记录 (itemId) => void
  * @param {Function} props.onAddFood - 新增食物 (name, category, kcalPer100g, suitable) => void
  * @param {Function} props.onDeleteFood - 删除食物 (id) => void
  * @param {Function} props.onImportFoods - 导入食物库 (data, mode) => void
  * @param {Function} props.onImportFoodLog - 导入摄入记录 (data, mode) => void
+ * @param {Function} props.onAddMealSet - 新增套餐 (name, mealType, items) => void
+ * @param {Function} props.onDeleteMealSet - 删除套餐 (id) => void
  */
 export default function FoodModule({
   foods,
   foodLog,
+  mealSets,
   onAddFoodLog,
+  onAddMealItems,
   onDeleteFoodLog,
   onAddFood,
   onDeleteFood,
   onImportFoods,
   onImportFoodLog,
+  onAddMealSet,
+  onDeleteMealSet,
 }) {
   const [subTab, setSubTab] = useState('log')
   const todayKey = getTodayKey()
-  const todayItems = Array.isArray(foodLog[todayKey]) ? foodLog[todayKey] : []
-  const todayKcal = sumFoodLogKcal(todayItems, foods)
+  const todayMeals = normalizeDayMeals(foodLog[todayKey])
+  const todayKcal = sumDayMealsKcal(todayMeals, foods)
 
   return (
     <section className="module">
@@ -68,10 +76,14 @@ export default function FoodModule({
       {subTab === 'log' && (
         <IntakeView
           foods={foods}
-          todayItems={todayItems}
+          todayMeals={todayMeals}
           todayKcal={todayKcal}
+          mealSets={mealSets}
           onAdd={onAddFoodLog}
+          onAddItems={onAddMealItems}
           onDelete={onDeleteFoodLog}
+          onAddMealSet={onAddMealSet}
+          onDeleteMealSet={onDeleteMealSet}
         />
       )}
 
@@ -92,23 +104,61 @@ export default function FoodModule({
 }
 
 /**
- * IntakeView —— 摄入记录子页:选食物+填克数记一笔,汇总当日热量
+ * FoodSelect —— 食物下拉框:常用食物置顶,其余按分类分组
  */
-function IntakeView({ foods, todayItems, todayKcal, onAdd, onDelete }) {
+function FoodSelect({ foods, value, onChange }) {
+  const favoriteFoods = FAVORITE_FOOD_IDS.map((id) => foods.find((f) => f.id === id)).filter(Boolean)
+  const favoriteIds = new Set(favoriteFoods.map((f) => f.id))
+  return (
+    <select className="intake-select" value={value} onChange={onChange}>
+      {foods.length === 0 && <option value="">请先到「食物库」添加</option>}
+      {favoriteFoods.length > 0 && (
+        <optgroup label="常用">
+          {favoriteFoods.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}（{f.kcalPer100g} kcal/100g）
+            </option>
+          ))}
+        </optgroup>
+      )}
+      {FOOD_CATEGORIES.map((cat) => {
+        const list = foods.filter((f) => f.category === cat && !favoriteIds.has(f.id))
+        if (list.length === 0) return null
+        return (
+          <optgroup key={cat} label={cat}>
+            {list.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}（{f.kcalPer100g} kcal/100g）
+              </option>
+            ))}
+          </optgroup>
+        )
+      })}
+    </select>
+  )
+}
+
+/**
+ * IntakeView —— 摄入记录子页:按餐次记录饮食 + 减脂套餐一键记入,汇总当日热量
+ */
+function IntakeView({ foods, todayMeals, todayKcal, mealSets, onAdd, onAddItems, onDelete, onAddMealSet, onDeleteMealSet }) {
+  const [meal, setMeal] = useState(MEAL_TYPES[0])
   const [foodId, setFoodId] = useState(foods[0]?.id || '')
   const [grams, setGrams] = useState('')
 
-  // 当前选中的食物
+  // 当前选中的食物与预览热量
   const selectedFood = foods.find((f) => f.id === foodId)
   const previewKcal = foodKcal(selectedFood, grams)
 
-  /** 提交一笔摄入记录 */
+  /** 提交一笔摄入记录到当前餐次 */
   const handleAdd = () => {
     const g = Number(grams)
     if (!foodId || !isFinite(g) || g <= 0) return
-    onAdd(foodId, g)
+    onAdd(foodId, g, meal)
     setGrams('')
   }
+
+  const hasAnyItem = MEAL_TYPES.some((m) => (todayMeals[m] || []).length > 0)
 
   return (
     <div className="food-view">
@@ -118,30 +168,24 @@ function IntakeView({ foods, todayItems, todayKcal, onAdd, onDelete }) {
         <span className="intake-total-label">今日已摄入 kcal</span>
       </div>
 
-      {/* 记录表单 */}
+      {/* 餐次切换 */}
+      <div className="meal-tabs">
+        {MEAL_TYPES.map((m) => (
+          <button
+            key={m}
+            className={`meal-tab ${meal === m ? 'meal-tab--active' : ''}`}
+            onClick={() => setMeal(m)}
+          >
+            {m}
+          </button>
+        ))}
+      </div>
+
+      {/* 记一笔表单 */}
       <div className="intake-form">
         <label className="intake-field">
           <span className="intake-label">食物</span>
-          <select
-            className="intake-select"
-            value={foodId}
-            onChange={(e) => setFoodId(e.target.value)}
-          >
-            {foods.length === 0 && <option value="">请先到「食物库」添加</option>}
-            {FOOD_CATEGORIES.map((cat) => {
-              const list = foods.filter((f) => f.category === cat)
-              if (list.length === 0) return null
-              return (
-                <optgroup key={cat} label={cat}>
-                  {list.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}（{f.kcalPer100g} kcal/100g）
-                    </option>
-                  ))}
-                </optgroup>
-              )
-            })}
-          </select>
+          <FoodSelect foods={foods} value={foodId} onChange={(e) => setFoodId(e.target.value)} />
         </label>
 
         <div className="intake-form-row">
@@ -164,43 +208,279 @@ function IntakeView({ foods, todayItems, todayKcal, onAdd, onDelete }) {
             onClick={handleAdd}
             disabled={!foodId || !grams}
           >
-            {previewKcal > 0 ? `记一笔 · ${previewKcal} kcal` : '记一笔'}
+            {previewKcal > 0 ? `记入${meal} · ${previewKcal} kcal` : `记入${meal}`}
           </button>
         </div>
       </div>
 
-      {/* 今日摄入列表 */}
-      {todayItems.length === 0 ? (
+      {/* 减脂套餐 */}
+      <MealSetSection
+        foods={foods}
+        mealSets={mealSets}
+        onAddItems={onAddItems}
+        onAddMealSet={onAddMealSet}
+        onDeleteMealSet={onDeleteMealSet}
+      />
+
+      {/* 今日摄入列表(按餐次分组) */}
+      {!hasAnyItem ? (
         <div className="empty-state">
           <span className="empty-icon">🍽️</span>
           <p>今天还没记录饮食</p>
-          <p className="empty-hint">选择食物并填写克数,记下第一笔吧</p>
+          <p className="empty-hint">选择食物填写克数,或选一套减脂套餐记入吧</p>
         </div>
       ) : (
-        <ul className="intake-list">
-          {todayItems.map((item) => {
-            const food = foods.find((f) => f.id === item.foodId)
-            if (!food) return null
+        <div className="meal-list">
+          {MEAL_TYPES.map((m) => {
+            const items = todayMeals[m] || []
+            if (items.length === 0) return null
             return (
-              <li key={item.id} className="intake-item">
-                <div className="intake-item-info">
-                  <span className="intake-item-name">{food.name}</span>
-                  <span className="intake-item-grams">{item.grams} g</span>
+              <div key={m} className="meal-group">
+                <div className="meal-group-head">
+                  <h4 className="meal-group-title">{m}</h4>
+                  <span className="meal-group-kcal">{sumFoodLogKcal(items, foods)} kcal</span>
                 </div>
-                <span className="intake-item-kcal">{foodKcal(food, item.grams)} kcal</span>
-                <button
-                  className="intake-item-del"
-                  onClick={() => onDelete(item.id)}
-                  aria-label="删除该笔摄入"
-                >
-                  ×
-                </button>
-              </li>
+                <ul className="intake-list">
+                  {items.map((item) => {
+                    const food = foods.find((f) => f.id === item.foodId)
+                    if (!food) return null
+                    return (
+                      <li key={item.id} className="intake-item">
+                        <div className="intake-item-info">
+                          <span className="intake-item-name">{food.name}</span>
+                          <span className="intake-item-grams">{item.grams} g</span>
+                        </div>
+                        <span className="intake-item-kcal">{foodKcal(food, item.grams)} kcal</span>
+                        <button
+                          className="intake-item-del"
+                          onClick={() => onDelete(item.id)}
+                          aria-label="删除该笔摄入"
+                        >
+                          ×
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
             )
           })}
-        </ul>
+        </div>
       )}
     </div>
+  )
+}
+
+/**
+ * MealSetSection —— 减脂套餐区:选套餐展开食材(克重可改)一键记入,支持新增/删除套餐
+ */
+function MealSetSection({ foods, mealSets, onAddItems, onAddMealSet, onDeleteMealSet }) {
+  const [setId, setSetId] = useState('')
+  const [items, setItems] = useState([])
+  const [sheetOpen, setSheetOpen] = useState(false)
+
+  const selectedSet = mealSets.find((s) => s.id === setId)
+
+  /** 选中套餐:载入其食材副本(克重可改) */
+  const handleSelect = (id) => {
+    setSetId(id)
+    const s = mealSets.find((x) => x.id === id)
+    setItems(s ? s.items.map((it) => ({ foodId: it.foodId, grams: it.grams })) : [])
+  }
+
+  /** 修改套餐某项食材克数 */
+  const changeGrams = (idx, val) => {
+    setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, grams: Number(val) } : it)))
+  }
+
+  // 套餐合计热量预览
+  const setKcal = items.reduce((sum, it) => {
+    const food = foods.find((f) => f.id === it.foodId)
+    return sum + foodKcal(food, it.grams)
+  }, 0)
+
+  /** 结算:把套餐食材批量记入其对应餐次 */
+  const handleSettle = () => {
+    if (!selectedSet || items.length === 0) return
+    onAddItems(selectedSet.mealType, items)
+  }
+
+  /** 删除当前选中套餐 */
+  const handleDeleteSet = () => {
+    if (!selectedSet) return
+    onDeleteMealSet(selectedSet.id)
+    setSetId('')
+    setItems([])
+  }
+
+  return (
+    <div className="meal-set">
+      <div className="meal-set-head">
+        <h4 className="meal-set-title">减脂套餐</h4>
+        <button className="meal-set-add" onClick={() => setSheetOpen(true)}>新增</button>
+      </div>
+
+      <div className="meal-set-row">
+        <select className="intake-select" value={setId} onChange={(e) => handleSelect(e.target.value)}>
+          <option value="">选择套餐…</option>
+          {mealSets.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}（{s.mealType}）
+            </option>
+          ))}
+        </select>
+        {selectedSet && (
+          <button className="meal-set-del" onClick={handleDeleteSet} aria-label="删除套餐">×</button>
+        )}
+      </div>
+
+      {selectedSet && items.length > 0 && (
+        <div className="meal-set-items">
+          {items.map((it, idx) => {
+            const food = foods.find((f) => f.id === it.foodId)
+            if (!food) return null
+            return (
+              <div key={idx} className="meal-set-item">
+                <span className="meal-set-item-name">{food.name}</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="10"
+                  className="meal-set-item-grams"
+                  value={it.grams}
+                  onChange={(e) => changeGrams(idx, e.target.value)}
+                  inputMode="numeric"
+                />
+                <span className="meal-set-item-unit">g</span>
+                <span className="meal-set-item-kcal">{foodKcal(food, it.grams)} kcal</span>
+              </div>
+            )
+          })}
+          <div className="meal-set-foot">
+            <span className="meal-set-total">合计 {setKcal} kcal</span>
+            <button className="meal-set-settle" onClick={handleSettle}>记入{selectedSet.mealType}</button>
+          </div>
+        </div>
+      )}
+
+      {sheetOpen && (
+        <AddMealSetSheet foods={foods} onAdd={onAddMealSet} onClose={() => setSheetOpen(false)} />
+      )}
+    </div>
+  )
+}
+
+/**
+ * AddMealSetSheet —— 底部滑出的新增套餐表单:输入名称/餐次并构建食材列表
+ */
+function AddMealSetSheet({ foods, onAdd, onClose }) {
+  const [name, setName] = useState('')
+  const [mealType, setMealType] = useState(MEAL_TYPES[0])
+  const [foodId, setFoodId] = useState(foods[0]?.id || '')
+  const [grams, setGrams] = useState('')
+  const [items, setItems] = useState([])
+
+  const canSubmit = name.trim().length > 0 && items.length > 0
+
+  /** 添加一项食材到套餐 */
+  const addItem = () => {
+    const g = Number(grams)
+    if (!foodId || !isFinite(g) || g <= 0) return
+    setItems((prev) => [...prev, { foodId, grams: g }])
+    setGrams('')
+  }
+
+  /** 移除套餐中的一项食材 */
+  const removeItem = (idx) => {
+    setItems((prev) => prev.filter((_, i) => i !== idx))
+  }
+
+  /** 提交保存套餐 */
+  const handleAdd = () => {
+    if (!canSubmit) return
+    onAdd(name.trim(), mealType, items)
+    onClose()
+  }
+
+  return (
+    <>
+      <div className="sheet-overlay" onClick={onClose} />
+      <div className="sheet">
+        <div className="sheet-handle" />
+        <h3 className="sheet-title">新增套餐</h3>
+
+        <label className="sheet-field">
+          <span className="sheet-label">套餐名称</span>
+          <input
+            className="sheet-input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+            placeholder="如:我的减脂早餐"
+            autoFocus
+          />
+        </label>
+
+        <div className="sheet-field">
+          <span className="sheet-label">餐次</span>
+          <div className="sheet-tags">
+            {MEAL_TYPES.map((m) => (
+              <button
+                key={m}
+                className={`sheet-tag ${mealType === m ? 'sheet-tag--active' : ''}`}
+                onClick={() => setMealType(m)}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="sheet-field">
+          <span className="sheet-label">食材</span>
+          <div className="meal-set-builder">
+            <FoodSelect foods={foods} value={foodId} onChange={(e) => setFoodId(e.target.value)} />
+            <div className="meal-set-builder-row">
+              <input
+                type="number"
+                min="0"
+                step="10"
+                className="sheet-input meal-set-builder-grams"
+                value={grams}
+                onChange={(e) => setGrams(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addItem()}
+                placeholder="克数"
+                inputMode="numeric"
+              />
+              <button className="sheet-btn sheet-btn--ok meal-set-builder-add" onClick={addItem} disabled={!foodId || !grams}>
+                添加
+              </button>
+            </div>
+            {items.length > 0 && (
+              <ul className="meal-set-builder-list">
+                {items.map((it, idx) => {
+                  const food = foods.find((f) => f.id === it.foodId)
+                  return (
+                    <li key={idx} className="meal-set-builder-item">
+                      <span className="meal-set-builder-name">{food ? food.name : it.foodId}</span>
+                      <span className="meal-set-builder-g">{it.grams} g</span>
+                      <button className="meal-set-builder-del" onClick={() => removeItem(idx)}>×</button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        <div className="sheet-btns">
+          <button className="sheet-btn sheet-btn--cancel" onClick={onClose}>取消</button>
+          <button className="sheet-btn sheet-btn--ok" onClick={handleAdd} disabled={!canSubmit}>
+            保存套餐
+          </button>
+        </div>
+      </div>
+    </>
   )
 }
 

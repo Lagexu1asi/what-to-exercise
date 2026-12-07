@@ -364,3 +364,284 @@
   background: var(--terracotta-soft);
   color: var(--terracotta);
 }
+
+/* ===== 餐次切换 ===== */
+.meal-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-warm);
+  border-radius: var(--radius);
+  padding: 4px;
+  margin-bottom: 14px;
+}
+
+.meal-tab {
+  flex: 1;
+  padding: 8px 0;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.meal-tab--active {
+  background: var(--paper);
+  color: var(--sage);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ===== 今日摄入按餐次分组 ===== */
+.meal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.meal-group {
+  animation: fadeUp 0.35s ease;
+}
+
+.meal-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+
+.meal-group-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.06em;
+}
+
+.meal-group-title::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--terracotta);
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.meal-group-kcal {
+  font-size: 12px;
+  color: var(--terracotta);
+  font-weight: 600;
+}
+
+/* ===== 减脂套餐 ===== */
+.meal-set {
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.meal-set-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.meal-set-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.06em;
+}
+
+.meal-set-add {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sage);
+  background: var(--sage-soft);
+  padding: 6px 12px;
+  border-radius: 14px;
+  transition: all 0.15s;
+}
+
+.meal-set-add:active {
+  transform: scale(0.95);
+}
+
+.meal-set-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.meal-set-row .intake-select {
+  flex: 1;
+}
+
+.meal-set-del {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.meal-set-del:active {
+  background: var(--terracotta-soft);
+  color: var(--terracotta);
+}
+
+.meal-set-items {
+  margin-top: 14px;
+  border-top: 1px dashed var(--line);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meal-set-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meal-set-item-name {
+  flex: 1;
+  font-size: 14px;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.meal-set-item-grams {
+  width: 68px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  outline: none;
+  text-align: right;
+}
+
+.meal-set-item-grams:focus {
+  border-color: var(--sage-light);
+}
+
+.meal-set-item-unit {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.meal-set-item-kcal {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--terracotta);
+  white-space: nowrap;
+}
+
+.meal-set-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.meal-set-total {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.meal-set-settle {
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--sage);
+  transition: all 0.2s;
+}
+
+.meal-set-settle:active {
+  transform: scale(0.96);
+}
+
+/* ===== 新增套餐构建器 ===== */
+.meal-set-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.meal-set-builder-row {
+  display: flex;
+  gap: 10px;
+}
+
+.meal-set-builder-grams {
+  flex: 1;
+}
+
+.meal-set-builder-add {
+  flex: 0 0 auto;
+  padding: 0 20px;
+}
+
+.meal-set-builder-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meal-set-builder-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-warm);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+}
+
+.meal-set-builder-name {
+  flex: 1;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.meal-set-builder-g {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.meal-set-builder-del {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.meal-set-builder-del:active {
+  background: var(--terracotta-soft);
+  color: var(--terracotta);
+}

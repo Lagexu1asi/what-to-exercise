@@ -1,8 +1,8 @@
 import ProgressBar from './ProgressBar'
 import ExerciseItem from './ExerciseItem'
-import { WEEKDAYS } from '../data/defaults'
+import { WEEKDAYS, INTENSITY } from '../data/defaults'
 import {
-  sumFoodLogKcal,
+  sumDayMealsKcal,
   computeExerciseBurn,
   getWeightStats,
 } from '../hooks/useLocalStorage'
@@ -18,9 +18,11 @@ import './TodayModule.css'
  * @param {Function} props.onSetDone - 更新某项已完成组数 (planItemId, setsDone) => void
  * @param {Function} props.onReset - 重置今日完成状态
  * @param {Array} props.foods - 食物库
- * @param {Array} props.todayFoodItems - 今日摄入记录 [{ foodId, grams }]
+ * @param {Object} props.todayMeals - 今日摄入(按餐次分组) { 早餐:[], 午餐:[], 晚餐:[], 加餐:[] }
  * @param {number} props.calorieGoal - 每日热量目标(kcal)
  * @param {Array} props.weightRecords - 体重记录 [{ id, date, weight }]
+ * @param {string} props.intensity - 今日训练强度 'low'|'mid'|'high'
+ * @param {Function} props.onIntensityChange - 更新今日强度 (key) => void
  * @param {Function} props.onNavigate - 页签跳转回调 (tabKey) => void
  */
 export default function TodayModule({
@@ -30,13 +32,19 @@ export default function TodayModule({
   onSetDone,
   onReset,
   foods,
-  todayFoodItems,
+  todayMeals,
   calorieGoal,
   weightRecords,
+  intensity,
+  onIntensityChange,
   onNavigate,
 }) {
   const todayWeekday = (new Date().getDay() + 6) % 7
   const todayLabel = WEEKDAYS[todayWeekday].label
+
+  // 当日训练强度(低/中/高)对应训练量与消耗的倍率
+  const intensityObj = INTENSITY.find((i) => i.key === intensity) || INTENSITY.find((i) => i.key === 'mid')
+  const factor = intensityObj.factor
 
   // 筛选今日计划项,关联训练类型信息
   const todayPlan = plan
@@ -55,8 +63,8 @@ export default function TodayModule({
   const doneSets = todayPlan.reduce((sum, p) => sum + Math.min(getSetsDone(p.id), p.sets), 0)
 
   // 热量收支:摄入 / 运动消耗 / 目标 / 剩余
-  const intake = sumFoodLogKcal(todayFoodItems, foods)
-  const burn = computeExerciseBurn(plan, exerciseTypes, todayProgress, todayWeekday)
+  const intake = sumDayMealsKcal(todayMeals, foods)
+  const burn = computeExerciseBurn(plan, exerciseTypes, todayProgress, todayWeekday, factor)
   const goal = Number(calorieGoal) || 0
   const remaining = goal + burn - intake
 
@@ -67,6 +75,22 @@ export default function TodayModule({
 
   return (
     <section className="module">
+      {/* ===== 训练强度切换 ===== */}
+      <div className="intensity-bar">
+        <span className="intensity-label">训练强度</span>
+        <div className="intensity-seg">
+          {INTENSITY.map((it) => (
+            <button
+              key={it.key}
+              className={`intensity-btn ${intensityObj.key === it.key ? 'intensity-btn--active' : ''}`}
+              onClick={() => onIntensityChange(it.key)}
+            >
+              {it.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* ===== 热量差环形仪表盘 ===== */}
       <CalorieDashboard intake={intake} burn={burn} goal={goal} remaining={remaining} />
 
@@ -130,6 +154,7 @@ export default function TodayModule({
                       item={p}
                       setsDone={getSetsDone(p.id)}
                       onSetDone={onSetDone}
+                      factor={factor}
                     />
                   ))}
                 </ul>

@@ -118,7 +118,7 @@
 .fab {
   position: fixed;
   right: calc(50% - 240px + 20px);
-  bottom: calc(28px + var(--safe-bottom));
+  bottom: calc(76px + var(--safe-bottom));
   width: 56px;
   height: 56px;
   border-radius: 50%;

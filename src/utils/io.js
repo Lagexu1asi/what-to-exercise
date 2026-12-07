@@ -182,13 +182,13 @@ export function parseFoodsText(text) {
 
 /**
  * serializeFoodLog —— 将摄入记录(按日期存储)序列化为 JSON 字符串
- * @param {Object} foodLog - { 'YYYY-MM-DD': [{ foodId, grams }] }
+ * @param {Object} foodLog - { 'YYYY-MM-DD': { 早餐:[], 午餐:[], 晚餐:[], 加餐:[] } }
  * @returns {string} 格式化的 JSON 字符串
  */
 export function serializeFoodLog(foodLog) {
   const payload = {
     type: 'what-to-exercise-foodlog',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     data: foodLog
   }
@@ -197,22 +197,47 @@ export function serializeFoodLog(foodLog) {
 
 /**
  * normalizeFoodLog —— 规范化导入的摄入记录对象,过滤无效项
+ * 兼容新版按餐次分组结构,以及旧版 { date: [item] } 数组结构(归入加餐)
  * @param {*} raw - 原始数据
- * @returns {Object} { 'YYYY-MM-DD': [{ foodId, grams }] }
+ * @returns {Object} { 'YYYY-MM-DD': { 早餐:[], 午餐:[], 晚餐:[], 加餐:[] } }
  */
 export function normalizeFoodLog(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const mealKeys = ['早餐', '午餐', '晚餐', '加餐']
+
+  /** 规范化单条摄入项,保留 id 供后续删除 */
+  const normItem = (it, idx) => ({
+    id: typeof it.id === 'string' && it.id ? it.id : `imp_fl${Date.now()}_${idx}`,
+    foodId: it.foodId,
+    grams: Number(it.grams) >= 0 ? Number(it.grams) : 0
+  })
+
   const out = {}
   Object.keys(raw).forEach((date) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return
-    const items = Array.isArray(raw[date])
-      ? raw[date].filter((it) => it && typeof it === 'object' && typeof it.foodId === 'string')
-      : []
-    if (items.length) {
-      out[date] = items.map((it) => ({
-        foodId: it.foodId,
-        grams: Number(it.grams) >= 0 ? Number(it.grams) : 0
-      }))
+    const day = raw[date]
+    let meals
+    if (Array.isArray(day)) {
+      // 旧版数组结构:全部归入「加餐」
+      const items = day
+        .filter((it) => it && typeof it === 'object' && typeof it.foodId === 'string')
+        .map(normItem)
+      meals = { 早餐: [], 午餐: [], 晚餐: [], 加餐: items }
+    } else if (day && typeof day === 'object') {
+      meals = { 早餐: [], 午餐: [], 晚餐: [], 加餐: [] }
+      mealKeys.forEach((m) => {
+        if (Array.isArray(day[m])) {
+          meals[m] = day[m]
+            .filter((it) => it && typeof it === 'object' && typeof it.foodId === 'string')
+            .map(normItem)
+        }
+      })
+    } else {
+      return
+    }
+    // 仅当任一餐次有内容时保留该日
+    if (mealKeys.some((m) => meals[m].length > 0)) {
+      out[date] = meals
     }
   })
   return out

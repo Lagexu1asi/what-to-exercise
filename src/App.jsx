@@ -6,13 +6,14 @@ import PlanModule from "./components/PlanModule";
 import ExerciseTypeModule from "./components/ExerciseTypeModule";
 import StatsModule from "./components/StatsModule";
 import AddItemSheet from "./components/AddItemSheet";
-import { useLocalStorage, formatDateZh, getTodayKey } from "./hooks/useLocalStorage";
+import { useLocalStorage, getTodayKey, normalizeDayMeals } from "./hooks/useLocalStorage";
 import {
   DEFAULT_EXERCISE_TYPES,
   DEFAULT_PLAN,
   DEFAULT_WEIGHT_RECORDS,
   DEFAULT_FOODS,
   DEFAULT_CALORIE_GOAL,
+  DEFAULT_MEAL_SETS,
 } from "./data/defaults";
 import "./App.css";
 
@@ -47,6 +48,10 @@ export default function App() {
     "we_calorieGoal",
     DEFAULT_CALORIE_GOAL
   );
+  // 减脂套餐:[{ id, name, mealType, items:[{ foodId, grams }] }]
+  const [mealSets, setMealSets] = useLocalStorage("we_mealSets", DEFAULT_MEAL_SETS);
+  // 训练强度(按天记忆):{ 'YYYY-MM-DD': 'low'|'mid'|'high' }
+  const [intensity, setIntensity] = useLocalStorage("we_intensity", {});
 
   // 添加面板状态
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -69,8 +74,10 @@ export default function App() {
     return rawToday
   })()
 
-  // 当日摄入记录数组
-  const todayFoodItems = Array.isArray(foodLog[todayKey]) ? foodLog[todayKey] : []
+  // 当日摄入(按餐次分组)
+  const todayMeals = normalizeDayMeals(foodLog[todayKey])
+  // 当日训练强度('low'|'mid'|'high')
+  const todayIntensity = intensity[todayKey] || 'mid'
 
   // 迁移旧训练类型:为缺失 caloriePerUnit 的历史数据按 id 补上预设卡路里
   useEffect(() => {
@@ -88,6 +95,32 @@ export default function App() {
       return changed ? next : prev
     })
   }, [setExerciseTypes])
+
+  // 迁移摄入记录:旧版 { date: [item] } 数组结构 → 按餐次分组对象
+  useEffect(() => {
+    setFoodLog((prev) => {
+      let changed = false
+      const next = { ...prev }
+      Object.keys(next).forEach((date) => {
+        const v = next[date]
+        const needsMigrate = Array.isArray(v) || !(v && typeof v === 'object' && '早餐' in v)
+        if (needsMigrate) {
+          next[date] = normalizeDayMeals(v)
+          changed = true
+        }
+      })
+      return changed ? next : prev
+    })
+  }, [setFoodLog])
+
+  // 迁移食物库:为旧用户补上新增的「煎蛋」
+  useEffect(() => {
+    setFoods((prev) => {
+      if (prev.some((f) => f.id === 'f68')) return prev
+      const egg = DEFAULT_FOODS.find((f) => f.id === 'f68')
+      return egg ? [...prev, egg] : prev
+    })
+  }, [setFoods])
 
   /* ===== 今日完成进度操作 ===== */
 
@@ -272,44 +305,113 @@ export default function App() {
 
   /* ===== 摄入记录操作 ===== */
 
-  /** 添加一笔今日摄入记录 */
+  /** 添加一笔今日摄入记录到指定餐次 */
   const addFoodLog = useCallback(
-    (foodId, grams) => {
+    (foodId, grams, mealType) => {
       const key = getTodayKey();
       setFoodLog((prev) => {
-        const dayItems = [...(prev[key] || [])];
-        dayItems.push({ id: `fl${Date.now()}`, foodId, grams });
-        return { ...prev, [key]: dayItems };
+        const dayMeals = normalizeDayMeals(prev[key]);
+        const meal = dayMeals[mealType] ? mealType : '加餐';
+        dayMeals[meal] = [...dayMeals[meal], { id: `fl${Date.now()}`, foodId, grams }];
+        return { ...prev, [key]: dayMeals };
       });
     },
     [setFoodLog]
   );
 
-  /** 删除一笔今日摄入记录 */
+  /** 批量记入一条套餐的食材到对应餐次 */
+  const addMealItems = useCallback(
+    (mealType, items) => {
+      const key = getTodayKey();
+      setFoodLog((prev) => {
+        const dayMeals = normalizeDayMeals(prev[key]);
+        const meal = dayMeals[mealType] ? mealType : '加餐';
+        const stamp = Date.now();
+        const entries = items
+          .filter((it) => it && it.foodId && Number(it.grams) > 0)
+          .map((it, idx) => ({
+            id: `fl${stamp}_${idx}`,
+            foodId: it.foodId,
+            grams: Number(it.grams)
+          }));
+        dayMeals[meal] = [...dayMeals[meal], ...entries];
+        return { ...prev, [key]: dayMeals };
+      });
+    },
+    [setFoodLog]
+  );
+
+  /** 删除一笔今日摄入记录(跨餐次查找) */
   const deleteFoodLog = useCallback(
     (itemId) => {
       const key = getTodayKey();
       setFoodLog((prev) => {
-        const dayItems = (prev[key] || []).filter((it) => it.id !== itemId);
-        return { ...prev, [key]: dayItems };
+        const dayMeals = normalizeDayMeals(prev[key]);
+        Object.keys(dayMeals).forEach((meal) => {
+          dayMeals[meal] = dayMeals[meal].filter((it) => it.id !== itemId);
+        });
+        return { ...prev, [key]: dayMeals };
       });
     },
     [setFoodLog]
   );
 
-  /** 导入摄入记录:merge 按日期合并,replace 整体替换 */
+  /** 导入摄入记录:merge 按日期+餐次合并,replace 整体替换 */
   const importFoodLogData = useCallback(
     (data, mode) => {
       setFoodLog((prev) => {
         if (mode === "replace") return data;
         const merged = { ...prev };
         Object.keys(data).forEach((date) => {
-          merged[date] = [...(merged[date] || []), ...data[date]];
+          const existing = normalizeDayMeals(merged[date]);
+          const incoming = normalizeDayMeals(data[date]);
+          Object.keys(existing).forEach((meal) => {
+            existing[meal] = [...existing[meal], ...incoming[meal]];
+          });
+          merged[date] = existing;
         });
         return merged;
       });
     },
     [setFoodLog]
+  );
+
+  /* ===== 减脂套餐操作 ===== */
+
+  /** 新增自定义套餐 */
+  const addMealSet = useCallback(
+    (name, mealType, items) => {
+      const id = `ms${Date.now()}`;
+      setMealSets((prev) => [
+        ...prev,
+        {
+          id,
+          name,
+          mealType,
+          items: items.map((it) => ({ foodId: it.foodId, grams: Number(it.grams) })),
+        },
+      ]);
+    },
+    [setMealSets]
+  );
+
+  /** 删除套餐 */
+  const deleteMealSet = useCallback(
+    (id) => {
+      setMealSets((prev) => prev.filter((s) => s.id !== id));
+    },
+    [setMealSets]
+  );
+
+  /* ===== 训练强度操作 ===== */
+
+  /** 设置今日训练强度('low'|'mid'|'high') */
+  const setTodayIntensity = useCallback(
+    (key) => {
+      const today = getTodayKey();
+      setIntensity((prev) => ({ ...prev, [today]: key }));
+    },
+    [setIntensity]
   );
 
   /* ===== 添加面板控制 ===== */
@@ -340,17 +442,6 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="app-header">
-        <div className="header-row">
-          <div>
-            <h1 className="app-title">今天练什么</h1>
-            <p className="app-date">{formatDateZh()}</p>
-          </div>
-          <span className="header-badge">FIT</span>
-        </div>
-        <TabNav active={tab} onChange={setTab} />
-      </header>
-
       <main className="app-main">
         {tab === "today" && (
           <TodayModule
@@ -360,9 +451,11 @@ export default function App() {
             onSetDone={setSetsDone}
             onReset={resetTodayLog}
             foods={foods}
-            todayFoodItems={todayFoodItems}
+            todayMeals={todayMeals}
             calorieGoal={calorieGoal}
             weightRecords={weightRecords}
+            intensity={todayIntensity}
+            onIntensityChange={setTodayIntensity}
             onNavigate={setTab}
           />
         )}
@@ -371,12 +464,16 @@ export default function App() {
           <FoodModule
             foods={foods}
             foodLog={foodLog}
+            mealSets={mealSets}
             onAddFoodLog={addFoodLog}
+            onAddMealItems={addMealItems}
             onDeleteFoodLog={deleteFoodLog}
             onAddFood={addFood}
             onDeleteFood={deleteFood}
             onImportFoods={importFoodsData}
             onImportFoodLog={importFoodLogData}
+            onAddMealSet={addMealSet}
+            onDeleteMealSet={deleteMealSet}
           />
         )}
 
@@ -413,6 +510,8 @@ export default function App() {
           />
         )}
       </main>
+
+      <TabNav active={tab} onChange={setTab} />
 
       {sheetOpen && (tab === "plan" || tab === "types") && (
         <AddItemSheet
