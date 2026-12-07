@@ -56,6 +56,7 @@ export function normalizeExerciseTypes(raw) {
         unit: typeof t.unit === 'string' && t.unit ? t.unit : '个',
         category: validCats.includes(t.category) ? t.category : '其他',
         defaultAmount: Number(t.defaultAmount) >= 0 ? Number(t.defaultAmount) : 10,
+        caloriePerUnit: Number(t.caloriePerUnit) >= 0 ? Number(t.caloriePerUnit) : 0,
         url: typeof t.url === 'string' ? t.url.trim() : ''
       }
     })
@@ -115,6 +116,174 @@ export function parsePlanText(text) {
     const raw = Array.isArray(parsed) ? parsed : parsed.data
     const data = normalizePlan(raw)
     if (data.length === 0) return { ok: false, error: '未找到有效的计划项' }
+    return { ok: true, data }
+  } catch (e) {
+    return { ok: false, error: '解析失败:' + (e.message || '未知错误') }
+  }
+}
+
+/**
+ * serializeFoods —— 将食物库序列化为 JSON 字符串
+ * @param {Array} foods
+ * @returns {string} 格式化的 JSON 字符串
+ */
+export function serializeFoods(foods) {
+  const payload = {
+    type: 'what-to-exercise-foods',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: foods
+  }
+  return JSON.stringify(payload, null, 2)
+}
+
+/**
+ * normalizeFoods —— 规范化导入的食物数组,补全缺失字段并去重
+ * @param {*} raw - 原始数据
+ * @returns {Array} 规范化后的食物数组
+ */
+export function normalizeFoods(raw) {
+  if (!Array.isArray(raw)) return []
+  const validCats = ['主食', '肉蛋', '蔬菜', '水果', '奶豆', '零食', '饮料', '其他']
+  const validSuit = ['适合', '中性', '不宜']
+  const seenIds = new Set()
+  return raw
+    .filter((f) => f && typeof f === 'object' && typeof f.name === 'string' && f.name.trim())
+    .map((f, idx) => {
+      let id = typeof f.id === 'string' && f.id ? f.id : `imp_f${Date.now()}_${idx}`
+      while (seenIds.has(id)) id = `${id}_${idx}`
+      seenIds.add(id)
+      return {
+        id,
+        name: String(f.name).trim(),
+        category: validCats.includes(f.category) ? f.category : '其他',
+        kcalPer100g: Number(f.kcalPer100g) >= 0 ? Number(f.kcalPer100g) : 0,
+        suitable: validSuit.includes(f.suitable) ? f.suitable : '中性'
+      }
+    })
+}
+
+/**
+ * parseFoodsText —— 解析用户粘贴的字符串为食物数组
+ * @param {string} text - 用户粘贴的 JSON 文本
+ * @returns {{ok: boolean, data?: Array, error?: string}}
+ */
+export function parseFoodsText(text) {
+  try {
+    const parsed = JSON.parse(text)
+    const raw = Array.isArray(parsed) ? parsed : parsed.data
+    const data = normalizeFoods(raw)
+    if (data.length === 0) return { ok: false, error: '未找到有效的食物' }
+    return { ok: true, data }
+  } catch (e) {
+    return { ok: false, error: '解析失败:' + (e.message || '未知错误') }
+  }
+}
+
+/**
+ * serializeFoodLog —— 将摄入记录(按日期存储)序列化为 JSON 字符串
+ * @param {Object} foodLog - { 'YYYY-MM-DD': [{ foodId, grams }] }
+ * @returns {string} 格式化的 JSON 字符串
+ */
+export function serializeFoodLog(foodLog) {
+  const payload = {
+    type: 'what-to-exercise-foodlog',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: foodLog
+  }
+  return JSON.stringify(payload, null, 2)
+}
+
+/**
+ * normalizeFoodLog —— 规范化导入的摄入记录对象,过滤无效项
+ * @param {*} raw - 原始数据
+ * @returns {Object} { 'YYYY-MM-DD': [{ foodId, grams }] }
+ */
+export function normalizeFoodLog(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out = {}
+  Object.keys(raw).forEach((date) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return
+    const items = Array.isArray(raw[date])
+      ? raw[date].filter((it) => it && typeof it === 'object' && typeof it.foodId === 'string')
+      : []
+    if (items.length) {
+      out[date] = items.map((it) => ({
+        foodId: it.foodId,
+        grams: Number(it.grams) >= 0 ? Number(it.grams) : 0
+      }))
+    }
+  })
+  return out
+}
+
+/**
+ * parseFoodLogText —— 解析用户粘贴的字符串为摄入记录对象
+ * @param {string} text - 用户粘贴的 JSON 文本
+ * @returns {{ok: boolean, data?: Object, error?: string}}
+ */
+export function parseFoodLogText(text) {
+  try {
+    const parsed = JSON.parse(text)
+    const raw = parsed && typeof parsed === 'object' ? (parsed.data || parsed) : {}
+    const data = normalizeFoodLog(raw)
+    if (Object.keys(data).length === 0) return { ok: false, error: '未找到有效的摄入记录' }
+    return { ok: true, data }
+  } catch (e) {
+    return { ok: false, error: '解析失败:' + (e.message || '未知错误') }
+  }
+}
+
+/**
+ * serializeWeights —— 将体重记录序列化为 JSON 字符串(备份用)
+ * @param {Array} weightRecords - [{ id, date, weight }]
+ * @returns {string} 格式化的 JSON 字符串
+ */
+export function serializeWeights(weightRecords) {
+  const payload = {
+    type: 'what-to-exercise-weights',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: weightRecords
+  }
+  return JSON.stringify(payload, null, 2)
+}
+
+/**
+ * normalizeWeights —— 规范化导入的体重记录数组
+ * @param {*} raw - 原始数据
+ * @returns {Array} 规范化后的体重记录数组
+ */
+export function normalizeWeights(raw) {
+  if (!Array.isArray(raw)) return []
+  const seenIds = new Set()
+  return raw
+    .filter((r) => r && typeof r === 'object')
+    .map((r, idx) => {
+      let id = typeof r.id === 'string' && r.id ? r.id : `imp_w${Date.now()}_${idx}`
+      while (seenIds.has(id)) id = `${id}_${idx}`
+      seenIds.add(id)
+      return {
+        id,
+        date: /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : '',
+        weight: Number(r.weight) > 0 ? Number(r.weight) : 0
+      }
+    })
+    .filter((r) => r.date && r.weight > 0)
+}
+
+/**
+ * parseWeightsText —— 解析用户粘贴的字符串为体重记录数组
+ * @param {string} text - 用户粘贴的 JSON 文本
+ * @returns {{ok: boolean, data?: Array, error?: string}}
+ */
+export function parseWeightsText(text) {
+  try {
+    const parsed = JSON.parse(text)
+    const raw = Array.isArray(parsed) ? parsed : parsed.data
+    const data = normalizeWeights(raw)
+    if (data.length === 0) return { ok: false, error: '未找到有效的体重记录' }
     return { ok: true, data }
   } catch (e) {
     return { ok: false, error: '解析失败:' + (e.message || '未知错误') }

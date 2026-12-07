@@ -49,6 +49,11 @@
   color: var(--muted);
 }
 
+.etype-cal {
+  color: var(--terracotta);
+  font-weight: 600;
+}
+
 .etype-chevron {
   color: var(--muted);
   transition: transform 0.25s ease;

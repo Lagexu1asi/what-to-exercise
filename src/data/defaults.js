@@ -25,24 +25,32 @@ export const CATEGORY_COLORS = {
   其他: '#9A9388'
 }
 
+// 食物分类(用于食物库与摄入记录筛选)
+export const FOOD_CATEGORIES = ['主食', '肉蛋', '蔬菜', '水果', '奶豆', '零食', '饮料', '其他']
+
+// 食物红绿灯分级:suitable 字段取值
+export const SUITABLE_TYPES = ['适合', '中性', '不宜']
+
 // 默认训练类型库(首次使用时注入)
-// 结构:{ id, name, unit, category, defaultAmount, url }
+// 结构:{ id, name, unit, category, defaultAmount, caloriePerUnit, url }
+// caloriePerUnit 为每单位消耗卡路里(kcal),以 60kg 参考体重按 MET 值折算:
+//   消耗(kcal)=MET × 体重(kg) × 时间(h),计数类再除以每分钟完成次数
 // url 为 B 站等训练演示视频地址,可为空字符串
 export const DEFAULT_EXERCISE_TYPES = [
-  { id: 'e1', name: '俯卧撑', unit: '个', category: '力量', defaultAmount: 20, url: '' },
-  { id: 'e2', name: '深蹲', unit: '个', category: '力量', defaultAmount: 30, url: '' },
-  { id: 'e3', name: '引体向上', unit: '个', category: '力量', defaultAmount: 8, url: '' },
-  { id: 'e4', name: '弓步蹲', unit: '个', category: '力量', defaultAmount: 20, url: '' },
-  { id: 'e5', name: '哑铃推举', unit: '个', category: '力量', defaultAmount: 15, url: '' },
-  { id: 'e6', name: '跑步', unit: 'km', category: '有氧', defaultAmount: 5, url: '' },
-  { id: 'e7', name: '跳绳', unit: '分钟', category: '有氧', defaultAmount: 10, url: '' },
-  { id: 'e8', name: '开合跳', unit: '个', category: '有氧', defaultAmount: 50, url: '' },
-  { id: 'e9', name: '平板支撑', unit: '秒', category: '核心', defaultAmount: 60, url: '' },
-  { id: 'e10', name: '卷腹', unit: '个', category: '核心', defaultAmount: 30, url: '' },
-  { id: 'e11', name: '俄罗斯转体', unit: '个', category: '核心', defaultAmount: 40, url: '' },
-  { id: 'e12', name: '拉伸放松', unit: '分钟', category: '柔韧', defaultAmount: 15, url: '' },
-  { id: 'e13', name: '高抬腿', unit: '秒', category: '爆发', defaultAmount: 30, url: '' },
-  { id: 'e14', name: '波比跳', unit: '个', category: '爆发', defaultAmount: 15, url: '' }
+  { id: 'e1', name: '俯卧撑', unit: '个', category: '力量', defaultAmount: 20, caloriePerUnit: 0.13, url: '' },
+  { id: 'e2', name: '深蹲', unit: '个', category: '力量', defaultAmount: 30, caloriePerUnit: 0.25, url: '' },
+  { id: 'e3', name: '引体向上', unit: '个', category: '力量', defaultAmount: 8, caloriePerUnit: 0.8, url: '' },
+  { id: 'e4', name: '弓步蹲', unit: '个', category: '力量', defaultAmount: 20, caloriePerUnit: 0.25, url: '' },
+  { id: 'e5', name: '哑铃推举', unit: '个', category: '力量', defaultAmount: 15, caloriePerUnit: 0.3, url: '' },
+  { id: 'e6', name: '跑步', unit: 'km', category: '有氧', defaultAmount: 5, caloriePerUnit: 60, url: '' },
+  { id: 'e7', name: '跳绳', unit: '分钟', category: '有氧', defaultAmount: 10, caloriePerUnit: 12, url: '' },
+  { id: 'e8', name: '开合跳', unit: '个', category: '有氧', defaultAmount: 50, caloriePerUnit: 0.13, url: '' },
+  { id: 'e9', name: '平板支撑', unit: '秒', category: '核心', defaultAmount: 60, caloriePerUnit: 0.07, url: '' },
+  { id: 'e10', name: '卷腹', unit: '个', category: '核心', defaultAmount: 30, caloriePerUnit: 0.13, url: '' },
+  { id: 'e11', name: '俄罗斯转体', unit: '个', category: '核心', defaultAmount: 40, caloriePerUnit: 0.13, url: '' },
+  { id: 'e12', name: '拉伸放松', unit: '分钟', category: '柔韧', defaultAmount: 15, caloriePerUnit: 3, url: '' },
+  { id: 'e13', name: '高抬腿', unit: '秒', category: '爆发', defaultAmount: 30, caloriePerUnit: 0.13, url: '' },
+  { id: 'e14', name: '波比跳', unit: '个', category: '爆发', defaultAmount: 15, caloriePerUnit: 0.5, url: '' }
 ]
 
 // 默认一周训练计划(首次使用时注入)
@@ -74,3 +82,96 @@ export const DEFAULT_PLAN = [
 
 // 默认体重记录(空数组,首次称重后开始记录)
 export const DEFAULT_WEIGHT_RECORDS = []
+
+// 默认食物库(首次使用时注入)
+// 结构:{ id, name, category, kcalPer100g, suitable }
+//   category: FOOD_CATEGORIES 之一
+//   suitable: '适合' | '中性' | '不宜'(红绿灯分级)
+// kcalPer100g 为每 100 克可食部分的热量(kcal),取常见营养数据近似值
+export const DEFAULT_FOODS = [
+  // ===== 主食 =====
+  { id: 'f1', name: '米饭', category: '主食', kcalPer100g: 116, suitable: '中性' },
+  { id: 'f2', name: '糙米饭', category: '主食', kcalPer100g: 111, suitable: '适合' },
+  { id: 'f3', name: '燕麦片', category: '主食', kcalPer100g: 367, suitable: '适合' },
+  { id: 'f4', name: '全麦面包', category: '主食', kcalPer100g: 246, suitable: '适合' },
+  { id: 'f5', name: '白面包', category: '主食', kcalPer100g: 265, suitable: '不宜' },
+  { id: 'f6', name: '红薯', category: '主食', kcalPer100g: 86, suitable: '适合' },
+  { id: 'f7', name: '土豆', category: '主食', kcalPer100g: 77, suitable: '中性' },
+  { id: 'f8', name: '煮面条', category: '主食', kcalPer100g: 110, suitable: '中性' },
+  { id: 'f9', name: '油条', category: '主食', kcalPer100g: 388, suitable: '不宜' },
+  { id: 'f10', name: '馒头', category: '主食', kcalPer100g: 223, suitable: '中性' },
+
+  // ===== 肉蛋 =====
+  { id: 'f11', name: '鸡胸肉', category: '肉蛋', kcalPer100g: 118, suitable: '适合' },
+  { id: 'f12', name: '鸡蛋', category: '肉蛋', kcalPer100g: 139, suitable: '适合' },
+  { id: 'f13', name: '鸡腿肉', category: '肉蛋', kcalPer100g: 181, suitable: '中性' },
+  { id: 'f14', name: '瘦牛肉', category: '肉蛋', kcalPer100g: 106, suitable: '适合' },
+  { id: 'f15', name: '五花肉', category: '肉蛋', kcalPer100g: 568, suitable: '不宜' },
+  { id: 'f16', name: '猪里脊', category: '肉蛋', kcalPer100g: 155, suitable: '中性' },
+  { id: 'f17', name: '三文鱼', category: '肉蛋', kcalPer100g: 139, suitable: '适合' },
+  { id: 'f18', name: '虾', category: '肉蛋', kcalPer100g: 93, suitable: '适合' },
+  { id: 'f19', name: '培根', category: '肉蛋', kcalPer100g: 541, suitable: '不宜' },
+  { id: 'f20', name: '火腿肠', category: '肉蛋', kcalPer100g: 212, suitable: '不宜' },
+
+  // ===== 蔬菜 =====
+  { id: 'f21', name: '西兰花', category: '蔬菜', kcalPer100g: 36, suitable: '适合' },
+  { id: 'f22', name: '黄瓜', category: '蔬菜', kcalPer100g: 16, suitable: '适合' },
+  { id: 'f23', name: '生菜', category: '蔬菜', kcalPer100g: 15, suitable: '适合' },
+  { id: 'f24', name: '番茄', category: '蔬菜', kcalPer100g: 18, suitable: '适合' },
+  { id: 'f25', name: '菠菜', category: '蔬菜', kcalPer100g: 24, suitable: '适合' },
+  { id: 'f26', name: '胡萝卜', category: '蔬菜', kcalPer100g: 39, suitable: '适合' },
+  { id: 'f27', name: '冬瓜', category: '蔬菜', kcalPer100g: 12, suitable: '适合' },
+  { id: 'f28', name: '芹菜', category: '蔬菜', kcalPer100g: 16, suitable: '适合' },
+
+  // ===== 水果 =====
+  { id: 'f29', name: '苹果', category: '水果', kcalPer100g: 53, suitable: '适合' },
+  { id: 'f30', name: '蓝莓', category: '水果', kcalPer100g: 57, suitable: '适合' },
+  { id: 'f31', name: '香蕉', category: '水果', kcalPer100g: 93, suitable: '中性' },
+  { id: 'f32', name: '橙子', category: '水果', kcalPer100g: 47, suitable: '适合' },
+  { id: 'f33', name: '草莓', category: '水果', kcalPer100g: 32, suitable: '适合' },
+  { id: 'f34', name: '西瓜', category: '水果', kcalPer100g: 31, suitable: '适合' },
+  { id: 'f35', name: '榴莲', category: '水果', kcalPer100g: 147, suitable: '不宜' },
+  { id: 'f36', name: '葡萄', category: '水果', kcalPer100g: 45, suitable: '中性' },
+  { id: 'f37', name: '芒果', category: '水果', kcalPer100g: 60, suitable: '中性' },
+
+  // ===== 奶豆 =====
+  { id: 'f38', name: '无糖酸奶', category: '奶豆', kcalPer100g: 60, suitable: '适合' },
+  { id: 'f39', name: '纯牛奶', category: '奶豆', kcalPer100g: 54, suitable: '适合' },
+  { id: 'f40', name: '脱脂牛奶', category: '奶豆', kcalPer100g: 34, suitable: '适合' },
+  { id: 'f41', name: '豆腐', category: '奶豆', kcalPer100g: 84, suitable: '适合' },
+  { id: 'f42', name: '无糖豆浆', category: '奶豆', kcalPer100g: 30, suitable: '适合' },
+  { id: 'f43', name: '希腊酸奶', category: '奶豆', kcalPer100g: 59, suitable: '适合' },
+  { id: 'f44', name: '全脂炼乳', category: '奶豆', kcalPer100g: 332, suitable: '不宜' },
+  { id: 'f45', name: '奶酪', category: '奶豆', kcalPer100g: 328, suitable: '中性' },
+
+  // ===== 零食 =====
+  { id: 'f46', name: '混合坚果', category: '零食', kcalPer100g: 600, suitable: '中性' },
+  { id: 'f47', name: '核桃', category: '零食', kcalPer100g: 646, suitable: '中性' },
+  { id: 'f48', name: '海苔', category: '零食', kcalPer100g: 180, suitable: '适合' },
+  { id: 'f49', name: '牛肉干', category: '零食', kcalPer100g: 550, suitable: '中性' },
+  { id: 'f50', name: '原味爆米花', category: '零食', kcalPer100g: 387, suitable: '中性' },
+  { id: 'f51', name: '薯片', category: '零食', kcalPer100g: 550, suitable: '不宜' },
+  { id: 'f52', name: '巧克力', category: '零食', kcalPer100g: 546, suitable: '不宜' },
+  { id: 'f53', name: '饼干', category: '零食', kcalPer100g: 435, suitable: '不宜' },
+  { id: 'f54', name: '辣条', category: '零食', kcalPer100g: 400, suitable: '不宜' },
+
+  // ===== 饮料 =====
+  { id: 'f55', name: '白开水', category: '饮料', kcalPer100g: 0, suitable: '适合' },
+  { id: 'f56', name: '无糖茶', category: '饮料', kcalPer100g: 0, suitable: '适合' },
+  { id: 'f57', name: '黑咖啡', category: '饮料', kcalPer100g: 2, suitable: '适合' },
+  { id: 'f58', name: '运动饮料', category: '饮料', kcalPer100g: 24, suitable: '中性' },
+  { id: 'f59', name: '可乐', category: '饮料', kcalPer100g: 43, suitable: '不宜' },
+  { id: 'f60', name: '奶茶', category: '饮料', kcalPer100g: 70, suitable: '不宜' },
+  { id: 'f61', name: '果汁', category: '饮料', kcalPer100g: 46, suitable: '不宜' },
+  { id: 'f62', name: '啤酒', category: '饮料', kcalPer100g: 43, suitable: '不宜' },
+
+  // ===== 其他 =====
+  { id: 'f63', name: '花生酱', category: '其他', kcalPer100g: 588, suitable: '中性' },
+  { id: 'f64', name: '蜂蜜', category: '其他', kcalPer100g: 321, suitable: '中性' },
+  { id: 'f65', name: '食用油', category: '其他', kcalPer100g: 899, suitable: '不宜' },
+  { id: 'f66', name: '白糖', category: '其他', kcalPer100g: 400, suitable: '不宜' },
+  { id: 'f67', name: '沙拉酱', category: '其他', kcalPer100g: 680, suitable: '不宜' }
+]
+
+// 默认每日热量目标(kcal),用于「今日」页热量差环形计算
+export const DEFAULT_CALORIE_GOAL = 1800

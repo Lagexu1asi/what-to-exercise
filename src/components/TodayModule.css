@@ -1,0 +1,162 @@
+/* ===== 热量差环形仪表盘 ===== */
+.cal-dash {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 14px;
+  animation: fadeUp 0.4s ease;
+}
+
+.cal-ring {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  flex-shrink: 0;
+}
+
+.cal-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(0deg);
+}
+
+.cal-track {
+  fill: none;
+  stroke: var(--bg-warm);
+  stroke-width: 10;
+}
+
+.cal-fill {
+  fill: none;
+  stroke: var(--sage);
+  stroke-width: 10;
+  transition: stroke-dashoffset 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.cal-fill--over {
+  stroke: var(--terracotta);
+}
+
+.cal-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.cal-remaining {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.cal-remaining--over {
+  color: var(--terracotta);
+}
+
+.cal-remaining-label {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+.cal-legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cal-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.cal-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cal-dot--intake {
+  background: var(--terracotta);
+}
+
+.cal-dot--burn {
+  background: var(--sage);
+}
+
+.cal-dot--goal {
+  background: var(--amber);
+}
+
+.cal-legend-label {
+  color: var(--ink-soft);
+  flex: 1;
+}
+
+.cal-legend-value {
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* ===== 三张快捷卡片 ===== */
+.quick-cards {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  animation: fadeUp 0.4s ease 0.05s both;
+}
+
+.quick-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 14px 8px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s;
+}
+
+.quick-card:active {
+  transform: scale(0.96);
+  background: var(--bg-warm);
+}
+
+.quick-card-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.quick-card-value {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.quick-card-label {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}

@@ -15,7 +15,7 @@ import './AddItemSheet.css'
  * @param {number} props.defaultWeekday - plan 类型时默认星期(0-6)
  * @param {Function} props.onAdd - 提交回调,参数随类型变化:
  *   - plan: (weekday, exerciseTypeId, amount, sets) => void
- *   - exercise: (name, category, unit, defaultAmount) => void
+ *   - exercise: (name, category, unit, defaultAmount, caloriePerUnit, url) => void
  * @param {Function} props.onClose - 关闭回调
  */
 export default function AddItemSheet({ type, exerciseTypes, defaultWeekday, onAdd, onClose }) {
@@ -30,6 +30,7 @@ export default function AddItemSheet({ type, exerciseTypes, defaultWeekday, onAd
   const [category, setCategory] = useState(EXERCISE_CATEGORIES[0])
   const [unit, setUnit] = useState(EXERCISE_UNITS[0])
   const [defaultAmount, setDefaultAmount] = useState(10)
+  const [caloriePerUnit, setCaloriePerUnit] = useState(0)
   const [url, setUrl] = useState('')
 
   /** 选中训练类型变化时,同步默认训练量 */
@@ -48,7 +49,14 @@ export default function AddItemSheet({ type, exerciseTypes, defaultWeekday, onAd
   const handleAddExercise = () => {
     const n = name.trim()
     if (!n) return
-    onAdd(n, category, unit, Math.max(0, Number(defaultAmount) || 0), (url || '').trim())
+    onAdd(
+      n,
+      category,
+      unit,
+      Math.max(0, Number(defaultAmount) || 0),
+      Math.max(0, Number(caloriePerUnit) || 0),
+      (url || '').trim()
+    )
   }
 
   const sheetTitle = type === 'plan' ? '添加训练到计划' : '添加训练类型'
@@ -183,6 +191,20 @@ export default function AddItemSheet({ type, exerciseTypes, defaultWeekday, onAd
                 value={defaultAmount}
                 onChange={(e) => setDefaultAmount(e.target.value)}
                 placeholder="如:20"
+              />
+            </label>
+
+            {/* 每单位消耗卡路里 */}
+            <label className="sheet-field">
+              <span className="sheet-label">每单位消耗卡路里(kcal/{unit})</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                className="sheet-input"
+                value={caloriePerUnit}
+                onChange={(e) => setCaloriePerUnit(e.target.value)}
+                placeholder="以 60kg 体重参考,如跑步约 60"
               />
             </label>
 

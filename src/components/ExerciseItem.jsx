@@ -93,6 +93,11 @@ export default function ExerciseItem({ item, setsDone, onSetDone }) {
         </div>
         <div className="ex-detail">
           <span className="ex-amount">{amount} {type.unit}</span>
+          {type.caloriePerUnit > 0 && (
+            <span className="ex-burn">
+              约 {Math.round(amount * setsDone * type.caloriePerUnit)} kcal
+            </span>
+          )}
           {sets > 1 ? (
             <span className="ex-sets-progress">
               <span className="ex-sets-count">第 {Math.min(setsDone + (done ? 0 : 1), sets)}/{sets} 组</span>

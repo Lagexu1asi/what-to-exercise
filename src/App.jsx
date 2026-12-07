@@ -1,6 +1,7 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import TabNav from "./components/TabNav";
 import TodayModule from "./components/TodayModule";
+import FoodModule from "./components/FoodModule";
 import PlanModule from "./components/PlanModule";
 import ExerciseTypeModule from "./components/ExerciseTypeModule";
 import StatsModule from "./components/StatsModule";
@@ -10,17 +11,20 @@ import {
   DEFAULT_EXERCISE_TYPES,
   DEFAULT_PLAN,
   DEFAULT_WEIGHT_RECORDS,
+  DEFAULT_FOODS,
+  DEFAULT_CALORIE_GOAL,
 } from "./data/defaults";
 import "./App.css";
 
 /**
- * App —— 应用根组件,管理四模块数据(训练类型/计划/今日完成进度/体重记录)与页签切换
- * 数据全部持久化到 localStorage,今日完成进度按日期独立存储(记录每项已完成组数)
+ * App —— 应用根组件,管理多模块数据与页签切换
+ * 数据全部持久化到 localStorage:
+ *   训练类型/一周计划/今日完成进度/体重记录/食物库/摄入记录/每日热量目标
  */
 export default function App() {
   const [tab, setTab] = useState("today");
 
-  // 训练类型库:{ id, name, unit, category, defaultAmount, url }
+  // 训练类型库:{ id, name, unit, category, defaultAmount, caloriePerUnit, url }
   const [exerciseTypes, setExerciseTypes] = useLocalStorage(
     "we_exerciseTypes",
     DEFAULT_EXERCISE_TYPES
@@ -33,6 +37,15 @@ export default function App() {
   const [weightRecords, setWeightRecords] = useLocalStorage(
     "we_weightRecords",
     DEFAULT_WEIGHT_RECORDS
+  );
+  // 食物库:[{ id, name, category, kcalPer100g, suitable }]
+  const [foods, setFoods] = useLocalStorage("we_foods", DEFAULT_FOODS);
+  // 摄入记录:{ 'YYYY-MM-DD': [{ id, foodId, grams }] }
+  const [foodLog, setFoodLog] = useLocalStorage("we_foodLog", {});
+  // 每日热量目标(kcal)
+  const [calorieGoal, setCalorieGoal] = useLocalStorage(
+    "we_calorieGoal",
+    DEFAULT_CALORIE_GOAL
   );
 
   // 添加面板状态
@@ -55,6 +68,26 @@ export default function App() {
     }
     return rawToday
   })()
+
+  // 当日摄入记录数组
+  const todayFoodItems = Array.isArray(foodLog[todayKey]) ? foodLog[todayKey] : []
+
+  // 迁移旧训练类型:为缺失 caloriePerUnit 的历史数据按 id 补上预设卡路里
+  useEffect(() => {
+    setExerciseTypes((prev) => {
+      let changed = false
+      const next = prev.map((t) => {
+        if (t.caloriePerUnit != null) return t
+        const preset = DEFAULT_EXERCISE_TYPES.find((d) => d.id === t.id)
+        if (preset) {
+          changed = true
+          return { ...t, caloriePerUnit: preset.caloriePerUnit }
+        }
+        return t
+      })
+      return changed ? next : prev
+    })
+  }, [setExerciseTypes])
 
   /* ===== 今日完成进度操作 ===== */
 
@@ -156,13 +189,13 @@ export default function App() {
     [setExerciseTypes, setPlan]
   );
 
-  /** 添加训练类型(含可选 url 演示视频地址) */
+  /** 添加训练类型(含每单位卡路里与可选 url 演示视频地址) */
   const addExerciseType = useCallback(
-    (name, category, unit, defaultAmount, url = "") => {
+    (name, category, unit, defaultAmount, caloriePerUnit = 0, url = "") => {
       const id = `e${Date.now()}`;
       setExerciseTypes((prev) => [
         ...prev,
-        { id, name, category, unit, defaultAmount, url },
+        { id, name, category, unit, defaultAmount, caloriePerUnit, url },
       ]);
       setSheetOpen(false);
     },
@@ -201,6 +234,82 @@ export default function App() {
       setWeightRecords((prev) => prev.filter((r) => r.id !== id));
     },
     [setWeightRecords]
+  );
+
+  /* ===== 食物库操作 ===== */
+
+  /** 新增食物 */
+  const addFood = useCallback(
+    (name, category, kcalPer100g, suitable) => {
+      const id = `f${Date.now()}`;
+      setFoods((prev) => [
+        ...prev,
+        { id, name, category, kcalPer100g, suitable },
+      ]);
+    },
+    [setFoods]
+  );
+
+  /** 删除食物 */
+  const deleteFood = useCallback(
+    (id) => {
+      setFoods((prev) => prev.filter((f) => f.id !== id));
+    },
+    [setFoods]
+  );
+
+  /** 导入食物库:merge 追加,replace 替换 */
+  const importFoodsData = useCallback(
+    (data, mode) => {
+      if (mode === "replace") {
+        setFoods(data);
+      } else {
+        setFoods((prev) => [...prev, ...data]);
+      }
+    },
+    [setFoods]
+  );
+
+  /* ===== 摄入记录操作 ===== */
+
+  /** 添加一笔今日摄入记录 */
+  const addFoodLog = useCallback(
+    (foodId, grams) => {
+      const key = getTodayKey();
+      setFoodLog((prev) => {
+        const dayItems = [...(prev[key] || [])];
+        dayItems.push({ id: `fl${Date.now()}`, foodId, grams });
+        return { ...prev, [key]: dayItems };
+      });
+    },
+    [setFoodLog]
+  );
+
+  /** 删除一笔今日摄入记录 */
+  const deleteFoodLog = useCallback(
+    (itemId) => {
+      const key = getTodayKey();
+      setFoodLog((prev) => {
+        const dayItems = (prev[key] || []).filter((it) => it.id !== itemId);
+        return { ...prev, [key]: dayItems };
+      });
+    },
+    [setFoodLog]
+  );
+
+  /** 导入摄入记录:merge 按日期合并,replace 整体替换 */
+  const importFoodLogData = useCallback(
+    (data, mode) => {
+      setFoodLog((prev) => {
+        if (mode === "replace") return data;
+        const merged = { ...prev };
+        Object.keys(data).forEach((date) => {
+          merged[date] = [...(merged[date] || []), ...data[date]];
+        });
+        return merged;
+      });
+    },
+    [setFoodLog]
   );
 
   /* ===== 添加面板控制 ===== */
@@ -250,6 +359,24 @@ export default function App() {
             todayProgress={todayProgress}
             onSetDone={setSetsDone}
             onReset={resetTodayLog}
+            foods={foods}
+            todayFoodItems={todayFoodItems}
+            calorieGoal={calorieGoal}
+            weightRecords={weightRecords}
+            onNavigate={setTab}
+          />
+        )}
+
+        {tab === "diet" && (
+          <FoodModule
+            foods={foods}
+            foodLog={foodLog}
+            onAddFoodLog={addFoodLog}
+            onDeleteFoodLog={deleteFoodLog}
+            onAddFood={addFood}
+            onDeleteFood={deleteFood}
+            onImportFoods={importFoodsData}
+            onImportFoodLog={importFoodLogData}
           />
         )}
 
@@ -281,6 +408,8 @@ export default function App() {
             weightRecords={weightRecords}
             onAddWeight={addWeight}
             onDeleteWeight={deleteWeight}
+            calorieGoal={calorieGoal}
+            onGoalChange={setCalorieGoal}
           />
         )}
       </main>

@@ -9,16 +9,19 @@ import './Module.css'
 import './StatsModule.css'
 
 /**
- * StatsModule —— 个人状态模块:展示当前体重/上次称重/一周变化,记录称重历史与趋势
+ * StatsModule —— 个人状态模块:展示当前体重/上次称重/一周变化,记录称重历史与趋势,并设置每日热量目标
  * @param {Object} props
  * @param {Array} props.weightRecords - 体重记录 [{ id, date, weight }]
  * @param {Function} props.onAddWeight - 添加体重记录 (weight, date) => void
  * @param {Function} props.onDeleteWeight - 删除体重记录 (id) => void
+ * @param {number} props.calorieGoal - 每日热量目标(kcal)
+ * @param {Function} props.onGoalChange - 修改每日热量目标 (goal) => void
  */
-export default function StatsModule({ weightRecords, onAddWeight, onDeleteWeight }) {
+export default function StatsModule({ weightRecords, onAddWeight, onDeleteWeight, calorieGoal, onGoalChange }) {
   const [weightInput, setWeightInput] = useState('')
   const [dateInput, setDateInput] = useState(getTodayKey())
   const [showAll, setShowAll] = useState(false)
+  const [goalInput, setGoalInput] = useState(String(calorieGoal ?? 1800))
 
   const stats = getWeightStats(weightRecords)
   const recent = getRecentWeightRecords(weightRecords, 7)
@@ -34,6 +37,14 @@ export default function StatsModule({ weightRecords, onAddWeight, onDeleteWeight
     onAddWeight(Number(w.toFixed(1)), dateInput)
     setWeightInput('')
     setDateInput(getTodayKey())
+  }
+
+  /** 提交每日热量目标 */
+  const handleGoalSubmit = () => {
+    const g = Number(goalInput)
+    if (isNaN(g) || g < 0) return
+    onGoalChange(Math.round(g))
+    setGoalInput(String(Math.round(g)))
   }
 
   const canSubmit = weightInput && dateInput
@@ -126,6 +137,28 @@ export default function StatsModule({ weightRecords, onAddWeight, onDeleteWeight
             记录
           </button>
         </div>
+      </div>
+
+      {/* 每日热量目标 */}
+      <div className="stats-input-card">
+        <h4 className="stats-section-title">每日热量目标</h4>
+        <div className="stats-input-row">
+          <input
+            type="number"
+            min="0"
+            step="50"
+            className="stats-weight-input"
+            value={goalInput}
+            onChange={(e) => setGoalInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleGoalSubmit()}
+            placeholder="热量目标 kcal"
+            inputMode="numeric"
+          />
+          <button className="stats-submit-btn" onClick={handleGoalSubmit}>
+            保存
+          </button>
+        </div>
+        <p className="stats-goal-hint">用于「今日」页热量差计算:剩余 = 目标 + 运动消耗 − 摄入</p>
       </div>
 
       {/* 一周趋势图 */}

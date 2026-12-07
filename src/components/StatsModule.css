@@ -175,6 +175,13 @@
   opacity: 0.4;
 }
 
+.stats-goal-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
 /* ===== 趋势图 ===== */
 .stats-trend-svg {
   width: 100%;

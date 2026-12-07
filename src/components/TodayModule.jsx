@@ -1,18 +1,40 @@
 import ProgressBar from './ProgressBar'
 import ExerciseItem from './ExerciseItem'
 import { WEEKDAYS } from '../data/defaults'
+import {
+  sumFoodLogKcal,
+  computeExerciseBurn,
+  getWeightStats,
+} from '../hooks/useLocalStorage'
 import './Module.css'
+import './TodayModule.css'
 
 /**
- * TodayModule —— 今日锻炼模块:根据今日星期筛选计划项,支持逐组完成进度记录
+ * TodayModule —— 今日模块:减脂仪表盘(热量差环形 + 三张快捷卡) + 今日训练进度
  * @param {Object} props
  * @param {Array} props.plan - 一周计划列表 [{ id, weekday, exerciseTypeId, amount, sets }]
- * @param {Array} props.exerciseTypes - 训练类型库 [{ id, name, unit, category, defaultAmount, url }]
- * @param {Object} props.todayProgress - 今日完成进度 { planItemId: setsDone(已完成组数) }
+ * @param {Array} props.exerciseTypes - 训练类型库(含 caloriePerUnit)
+ * @param {Object} props.todayProgress - 今日完成进度 { planItemId: setsDone }
  * @param {Function} props.onSetDone - 更新某项已完成组数 (planItemId, setsDone) => void
  * @param {Function} props.onReset - 重置今日完成状态
+ * @param {Array} props.foods - 食物库
+ * @param {Array} props.todayFoodItems - 今日摄入记录 [{ foodId, grams }]
+ * @param {number} props.calorieGoal - 每日热量目标(kcal)
+ * @param {Array} props.weightRecords - 体重记录 [{ id, date, weight }]
+ * @param {Function} props.onNavigate - 页签跳转回调 (tabKey) => void
  */
-export default function TodayModule({ plan, exerciseTypes, todayProgress, onSetDone, onReset }) {
+export default function TodayModule({
+  plan,
+  exerciseTypes,
+  todayProgress,
+  onSetDone,
+  onReset,
+  foods,
+  todayFoodItems,
+  calorieGoal,
+  weightRecords,
+  onNavigate,
+}) {
   const todayWeekday = (new Date().getDay() + 6) % 7
   const todayLabel = WEEKDAYS[todayWeekday].label
 
@@ -23,21 +45,53 @@ export default function TodayModule({ plan, exerciseTypes, todayProgress, onSetD
       const type = exerciseTypes.find((t) => t.id === p.exerciseTypeId)
       return { ...p, type }
     })
-    .filter((p) => p.type) // 过滤掉训练类型已被删除的项
+    .filter((p) => p.type)
 
   // 完成统计:setsDone >= sets 视为完成
   const getSetsDone = (id) => todayProgress[id] || 0
   const doneCount = todayPlan.filter((p) => getSetsDone(p.id) >= p.sets).length
   const total = todayPlan.length
-  // 总组数进度
   const totalSets = todayPlan.reduce((sum, p) => sum + p.sets, 0)
   const doneSets = todayPlan.reduce((sum, p) => sum + Math.min(getSetsDone(p.id), p.sets), 0)
 
-  // 按训练分类分组展示
-  const usedCats = [...new Set(todayPlan.map((p) => p.type.category))]
+  // 热量收支:摄入 / 运动消耗 / 目标 / 剩余
+  const intake = sumFoodLogKcal(todayFoodItems, foods)
+  const burn = computeExerciseBurn(plan, exerciseTypes, todayProgress, todayWeekday)
+  const goal = Number(calorieGoal) || 0
+  const remaining = goal + burn - intake
+
+  // 当前体重(用于快捷卡展示)
+  const weightStats = getWeightStats(weightRecords)
+
+  const navigate = onNavigate || (() => {})
 
   return (
     <section className="module">
+      {/* ===== 热量差环形仪表盘 ===== */}
+      <CalorieDashboard intake={intake} burn={burn} goal={goal} remaining={remaining} />
+
+      {/* ===== 三张快捷卡片 ===== */}
+      <div className="quick-cards">
+        <button className="quick-card" onClick={() => navigate('diet')}>
+          <span className="quick-card-icon">🍚</span>
+          <span className="quick-card-value">{intake}</span>
+          <span className="quick-card-label">摄入 kcal</span>
+        </button>
+        <button className="quick-card" onClick={() => navigate('plan')}>
+          <span className="quick-card-icon">🔥</span>
+          <span className="quick-card-value">{burn}</span>
+          <span className="quick-card-label">消耗 kcal</span>
+        </button>
+        <button className="quick-card" onClick={() => navigate('stats')}>
+          <span className="quick-card-icon">⚖️</span>
+          <span className="quick-card-value">
+            {weightStats.current !== null ? weightStats.current : '--'}
+          </span>
+          <span className="quick-card-label">当前体重 kg</span>
+        </button>
+      </div>
+
+      {/* ===== 今日训练进度 ===== */}
       <div className="module-summary">
         <ProgressBar
           done={doneCount}
@@ -58,7 +112,7 @@ export default function TodayModule({ plan, exerciseTypes, todayProgress, onSetD
         </div>
       ) : (
         <div className="groups">
-          {usedCats.map((cat) => {
+          {[...new Set(todayPlan.map((p) => p.type.category))].map((cat) => {
             const items = todayPlan.filter((p) => p.type.category === cat)
             const catDone = items.filter((p) => getSetsDone(p.id) >= p.sets).length
             return (
@@ -85,5 +139,67 @@ export default function TodayModule({ plan, exerciseTypes, todayProgress, onSetD
         </div>
       )}
     </section>
+  )
+}
+
+/**
+ * CalorieDashboard —— 热量差环形仪表盘
+ * 环形表示今日预算(目标+运动消耗)的使用进度,中心展示剩余可摄入热量
+ * @param {Object} props
+ * @param {number} props.intake - 已摄入 kcal
+ * @param {number} props.burn - 运动消耗 kcal
+ * @param {number} props.goal - 每日目标 kcal
+ * @param {number} props.remaining - 剩余可摄入 kcal
+ */
+function CalorieDashboard({ intake, burn, goal, remaining }) {
+  const budget = goal + burn
+  const pct = budget > 0 ? Math.min(100, Math.max(0, (intake / budget) * 100)) : 0
+  const radius = 52
+  const circumference = 2 * Math.PI * radius
+  const offset = circumference - (pct / 100) * circumference
+  // 超预算时变警示色
+  const over = remaining < 0
+
+  return (
+    <div className="cal-dash">
+      <div className="cal-ring">
+        <svg viewBox="0 0 120 120" className="cal-svg">
+          <circle className="cal-track" cx="60" cy="60" r={radius} />
+          <circle
+            className={`cal-fill ${over ? 'cal-fill--over' : ''}`}
+            cx="60"
+            cy="60"
+            r={radius}
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            strokeLinecap="round"
+            transform="rotate(-90 60 60)"
+          />
+        </svg>
+        <div className="cal-center">
+          <span className={`cal-remaining ${over ? 'cal-remaining--over' : ''}`}>
+            {remaining}
+          </span>
+          <span className="cal-remaining-label">剩余 kcal</span>
+        </div>
+      </div>
+      <div className="cal-legend">
+        <div className="cal-legend-item">
+          <span className="cal-dot cal-dot--intake" />
+          <span className="cal-legend-label">已摄入</span>
+          <span className="cal-legend-value">{intake} kcal</span>
+        </div>
+        <div className="cal-legend-item">
+          <span className="cal-dot cal-dot--burn" />
+          <span className="cal-legend-label">运动消耗</span>
+          <span className="cal-legend-value">{burn} kcal</span>
+        </div>
+        <div className="cal-legend-item">
+          <span className="cal-dot cal-dot--goal" />
+          <span className="cal-legend-label">每日目标</span>
+          <span className="cal-legend-value">{goal} kcal</span>
+        </div>
+      </div>
+    </div>
   )
 }

@@ -161,3 +161,53 @@ export function getRecentWeightRecords(records, days = 7) {
 export function getTodayLogKey() {
   return `we_log_${getTodayKey()}`
 }
+
+/**
+ * foodKcal —— 计算某食物的摄入热量
+ * 按每 100g 热量折算:kcal = kcalPer100g × 克数 / 100
+ * @param {Object} food - 食物 { kcalPer100g }
+ * @param {number} grams - 摄入克数
+ * @returns {number} 热量(kcal),四舍五入取整
+ */
+export function foodKcal(food, grams) {
+  if (!food) return 0
+  const g = Number(grams)
+  if (!isFinite(g) || g <= 0) return 0
+  return Math.round((Number(food.kcalPer100g) || 0) * g / 100)
+}
+
+/**
+ * sumFoodLogKcal —— 计算某日摄入记录的总热量
+ * @param {Array} dayItems - 当日摄入记录 [{ foodId, grams }]
+ * @param {Array} foods - 食物库
+ * @returns {number} 总热量(kcal)
+ */
+export function sumFoodLogKcal(dayItems, foods) {
+  if (!Array.isArray(dayItems)) return 0
+  return dayItems.reduce((sum, item) => {
+    const food = foods.find((f) => f.id === item.foodId)
+    return sum + foodKcal(food, item.grams)
+  }, 0)
+}
+
+/**
+ * computeExerciseBurn —— 计算某日运动消耗的总热量
+ * 运动消耗 = Σ(计划项训练量 × 已完成组数 × 每单位卡路里)
+ * @param {Array} plan - 一周计划 [{ id, weekday, exerciseTypeId, amount, sets }]
+ * @param {Array} exerciseTypes - 训练类型库(含 caloriePerUnit)
+ * @param {Object} todayProgress - 某日完成进度 { planItemId: setsDone }
+ * @param {number} weekday - 星期索引(0=周一)
+ * @returns {number} 当日运动消耗(kcal),四舍五入取整
+ */
+export function computeExerciseBurn(plan, exerciseTypes, todayProgress, weekday) {
+  const dayPlan = plan.filter((p) => p.weekday === weekday)
+  let total = 0
+  dayPlan.forEach((p) => {
+    const type = exerciseTypes.find((t) => t.id === p.exerciseTypeId)
+    if (!type) return
+    const setsDone = Math.min(Number(todayProgress[p.id]) || 0, Number(p.sets) || 0)
+    const calPerUnit = Number(type.caloriePerUnit) || 0
+    total += (Number(p.amount) || 0) * setsDone * calPerUnit
+  })
+  return Math.round(total)
+}

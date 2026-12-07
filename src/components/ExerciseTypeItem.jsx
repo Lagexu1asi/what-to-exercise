@@ -16,6 +16,7 @@ export default function ExerciseTypeItem({ type, onUpdate, onDelete }) {
     unit: type.unit,
     category: type.category,
     defaultAmount: type.defaultAmount,
+    caloriePerUnit: type.caloriePerUnit,
     url: type.url || ''
   })
   const catColor = CATEGORY_COLORS[type.category] || '#9A9388'
@@ -29,6 +30,7 @@ export default function ExerciseTypeItem({ type, onUpdate, onDelete }) {
       unit: draft.unit,
       category: draft.category,
       defaultAmount: Math.max(0, Number(draft.defaultAmount) || 0),
+      caloriePerUnit: Math.max(0, Number(draft.caloriePerUnit) || 0),
       url: (draft.url || '').trim()
     })
     setExpanded(false)
@@ -41,6 +43,7 @@ export default function ExerciseTypeItem({ type, onUpdate, onDelete }) {
       unit: type.unit,
       category: type.category,
       defaultAmount: type.defaultAmount,
+      caloriePerUnit: type.caloriePerUnit,
       url: type.url || ''
     })
     setExpanded(true)
@@ -58,6 +61,9 @@ export default function ExerciseTypeItem({ type, onUpdate, onDelete }) {
         <div className="etype-head-right">
           <span className="etype-default">
             默认 {type.defaultAmount} {type.unit}
+            {type.caloriePerUnit > 0 && (
+              <span className="etype-cal"> · {type.caloriePerUnit} kcal/{type.unit}</span>
+            )}
           </span>
           <svg className={`etype-chevron ${expanded ? 'etype-chevron--open' : ''}`} viewBox="0 0 24 24" width="18" height="18">
             <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -123,6 +129,19 @@ export default function ExerciseTypeItem({ type, onUpdate, onDelete }) {
               className="etype-input"
               value={draft.defaultAmount}
               onChange={(e) => setDraft({ ...draft, defaultAmount: e.target.value })}
+            />
+          </label>
+
+          <label className="etype-field">
+            <span className="etype-field-label">每单位消耗卡路里(kcal/{draft.unit})</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              className="etype-input"
+              value={draft.caloriePerUnit}
+              onChange={(e) => setDraft({ ...draft, caloriePerUnit: e.target.value })}
+              placeholder="以 60kg 体重参考,如跑步约 60"
             />
           </label>
 

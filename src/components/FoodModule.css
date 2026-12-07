@@ -1,0 +1,366 @@
+/* ===== 子页签切换 ===== */
+.food-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-warm);
+  border-radius: var(--radius);
+  padding: 4px;
+  margin-bottom: 16px;
+}
+
+.food-tab {
+  flex: 1;
+  padding: 8px 0;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.food-tab--active {
+  background: var(--paper);
+  color: var(--sage);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+.food-view {
+  animation: fadeUp 0.35s ease;
+}
+
+/* ===== 摄入页 ===== */
+.intake-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.intake-total-num {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--terracotta);
+  line-height: 1;
+}
+
+.intake-total-label {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+.intake-form {
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.intake-field {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.intake-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 6px;
+  letter-spacing: 0.03em;
+}
+
+.intake-select {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a9990' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 36px;
+  transition: border-color 0.2s;
+}
+
+.intake-select:focus {
+  border-color: var(--sage-light);
+}
+
+.intake-form-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.intake-field--grams {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.intake-input {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.intake-input:focus {
+  border-color: var(--sage-light);
+}
+
+.intake-add-btn {
+  flex-shrink: 0;
+  padding: 11px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--sage);
+  transition: all 0.2s;
+}
+
+.intake-add-btn:disabled {
+  opacity: 0.4;
+}
+
+.intake-add-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* 摄入列表 */
+.intake-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.intake-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.intake-item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.intake-item-name {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.intake-item-grams {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.intake-item-kcal {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--terracotta);
+  white-space: nowrap;
+}
+
+.intake-item-del {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.intake-item-del:active {
+  background: var(--terracotta-soft);
+  color: var(--terracotta);
+}
+
+/* ===== 红绿灯页 ===== */
+.light-principle {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--amber-soft);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+
+.light-principle-icon {
+  font-size: 20px;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.light-principle p {
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+.light-group {
+  margin-bottom: 20px;
+}
+
+.light-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+
+.light-group-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.light-group-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.light-group-count {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.light-empty {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 4px;
+}
+
+.light-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.light-item {
+  background: var(--paper);
+  border: 1px solid var(--light-soft, var(--line-soft));
+  border-left: 3px solid var(--light-color, var(--sage));
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.light-item-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.light-item-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ===== 食物库页 ===== */
+.food-lib-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.food-lib-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 11px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.food-lib-info {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.food-lib-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.food-lib-suit {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.food-lib-kcal {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.food-lib-del {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.food-lib-del:active {
+  background: var(--terracotta-soft);
+  color: var(--terracotta);
+}

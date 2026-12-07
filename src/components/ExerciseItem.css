@@ -138,6 +138,13 @@
   color: var(--muted);
 }
 
+/* 每项消耗卡路里 */
+.ex-burn {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--terracotta);
+}
+
 /* 单组展示 */
 .ex-sets-single {
   color: var(--muted);
