@@ -4,26 +4,39 @@ import {
   getRecentWeightRecords,
   formatDateShort,
   getTodayKey,
+  computeBmr,
+  computeActivityFactor,
+  computeTdee,
 } from '../hooks/useLocalStorage'
 import './Module.css'
 import './StatsModule.css'
 
 /**
- * StatsModule —— 个人状态模块:展示当前体重/上次称重/一周变化,记录称重历史与趋势,并设置每日热量目标
+ * StatsModule —— 个人状态模块:展示当前体重/上次称重/一周变化,记录称重历史与趋势,并计算基础代谢
  * @param {Object} props
  * @param {Array} props.weightRecords - 体重记录 [{ id, date, weight }]
  * @param {Function} props.onAddWeight - 添加体重记录 (weight, date) => void
  * @param {Function} props.onDeleteWeight - 删除体重记录 (id) => void
- * @param {number} props.calorieGoal - 每日热量目标(kcal)
- * @param {Function} props.onGoalChange - 修改每日热量目标 (goal) => void
+ * @param {Object} props.metabolism - 代谢参数 { height, sex, age, sedentaryHours, steps }
+ * @param {Function} props.onMetabolismChange - 保存代谢参数 (params) => void
  */
-export default function StatsModule({ weightRecords, onAddWeight, onDeleteWeight, calorieGoal, onGoalChange }) {
+export default function StatsModule({ weightRecords, onAddWeight, onDeleteWeight, metabolism, onMetabolismChange }) {
   const [weightInput, setWeightInput] = useState('')
   const [dateInput, setDateInput] = useState(getTodayKey())
   const [showAll, setShowAll] = useState(false)
-  const [goalInput, setGoalInput] = useState(String(calorieGoal ?? 1800))
+  const [heightInput, setHeightInput] = useState(String(metabolism?.height ?? ''))
+  const [sexInput, setSexInput] = useState(metabolism?.sex ?? 'male')
+  const [ageInput, setAgeInput] = useState(String(metabolism?.age ?? ''))
+  const [sedentaryInput, setSedentaryInput] = useState(String(metabolism?.sedentaryHours ?? 8))
+  const [stepsInput, setStepsInput] = useState(String(metabolism?.steps ?? 6000))
 
   const stats = getWeightStats(weightRecords)
+  // 基础代谢与代谢消耗(体重取最新称重值,未称重时无法计算)
+  const bmr = stats.current != null
+    ? computeBmr(stats.current, Number(heightInput), Number(ageInput), sexInput)
+    : 0
+  const activityFactor = computeActivityFactor(Number(stepsInput), Number(sedentaryInput))
+  const tdee = computeTdee(bmr, activityFactor)
   const recent = getRecentWeightRecords(weightRecords, 7)
   // 全部记录按日期降序(最新在前)
   const allRecords = [...weightRecords].sort((a, b) => b.date.localeCompare(a.date))
@@ -39,12 +52,17 @@ export default function StatsModule({ weightRecords, onAddWeight, onDeleteWeight
     setDateInput(getTodayKey())
   }
 
-  /** 提交每日热量目标 */
-  const handleGoalSubmit = () => {
-    const g = Number(goalInput)
-    if (isNaN(g) || g < 0) return
-    onGoalChange(Math.round(g))
-    setGoalInput(String(Math.round(g)))
+  /** 保存基础代谢参数 */
+  const handleMetabolismSubmit = () => {
+    const height = Number(heightInput)
+    const age = Number(ageInput)
+    const sedentaryHours = Number(sedentaryInput)
+    const steps = Number(stepsInput)
+    if (!isFinite(height) || height <= 0) return
+    if (!isFinite(age) || age <= 0) return
+    if (!isFinite(sedentaryHours) || sedentaryHours < 0) return
+    if (!isFinite(steps) || steps < 0) return
+    onMetabolismChange({ height, sex: sexInput, age, sedentaryHours, steps })
   }
 
   const canSubmit = weightInput && dateInput
@@ -139,26 +157,103 @@ export default function StatsModule({ weightRecords, onAddWeight, onDeleteWeight
         </div>
       </div>
 
-      {/* 每日热量目标 */}
+      {/* 基础代谢计算 */}
       <div className="stats-input-card">
-        <h4 className="stats-section-title">每日热量目标</h4>
-        <div className="stats-input-row">
-          <input
-            type="number"
-            min="0"
-            step="50"
-            className="stats-weight-input"
-            value={goalInput}
-            onChange={(e) => setGoalInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleGoalSubmit()}
-            placeholder="热量目标 kcal"
-            inputMode="numeric"
-          />
-          <button className="stats-submit-btn" onClick={handleGoalSubmit}>
-            保存
-          </button>
+        <h4 className="stats-section-title">基础代谢计算</h4>
+        <div className="metab-grid">
+          <label className="metab-field">
+            <span className="metab-label">身高 (cm)</span>
+            <input
+              type="number"
+              min="0"
+              className="stats-weight-input"
+              value={heightInput}
+              onChange={(e) => setHeightInput(e.target.value)}
+              placeholder="身高 cm"
+              inputMode="decimal"
+            />
+          </label>
+          <label className="metab-field">
+            <span className="metab-label">体重 (kg)</span>
+            <input
+              type="text"
+              className="stats-weight-input"
+              value={stats.current != null ? stats.current : '未称重'}
+              disabled
+            />
+          </label>
+          <label className="metab-field">
+            <span className="metab-label">性别</span>
+            <div className="metab-sex">
+              <button
+                type="button"
+                className={`metab-sex-btn ${sexInput === 'male' ? 'metab-sex-btn--active' : ''}`}
+                onClick={() => setSexInput('male')}
+              >
+                男
+              </button>
+              <button
+                type="button"
+                className={`metab-sex-btn ${sexInput === 'female' ? 'metab-sex-btn--active' : ''}`}
+                onClick={() => setSexInput('female')}
+              >
+                女
+              </button>
+            </div>
+          </label>
+          <label className="metab-field">
+            <span className="metab-label">年龄</span>
+            <input
+              type="number"
+              min="0"
+              className="stats-weight-input"
+              value={ageInput}
+              onChange={(e) => setAgeInput(e.target.value)}
+              placeholder="年龄"
+              inputMode="numeric"
+            />
+          </label>
+          <label className="metab-field">
+            <span className="metab-label">久坐时长 (小时)</span>
+            <input
+              type="number"
+              min="0"
+              className="stats-weight-input"
+              value={sedentaryInput}
+              onChange={(e) => setSedentaryInput(e.target.value)}
+              placeholder="久坐小时"
+              inputMode="numeric"
+            />
+          </label>
+          <label className="metab-field">
+            <span className="metab-label">日均步数</span>
+            <input
+              type="number"
+              min="0"
+              className="stats-weight-input"
+              value={stepsInput}
+              onChange={(e) => setStepsInput(e.target.value)}
+              placeholder="步数"
+              inputMode="numeric"
+            />
+          </label>
         </div>
-        <p className="stats-goal-hint">用于「今日」页热量差计算:剩余 = 目标 + 运动消耗 − 摄入</p>
+        <button className="stats-submit-btn metab-submit" onClick={handleMetabolismSubmit}>
+          保存
+        </button>
+        <div className="metab-result">
+          <div className="metab-result-item">
+            <span className="metab-result-label">基础代谢 BMR</span>
+            <strong className="metab-result-value">{bmr} kcal</strong>
+          </div>
+          <div className="metab-result-item">
+            <span className="metab-result-label">代谢消耗 TDEE</span>
+            <strong className="metab-result-value">{tdee} kcal</strong>
+          </div>
+        </div>
+        <p className="stats-goal-hint">
+          代谢消耗(TDEE) = 基础代谢 × 活动系数,用于「今日」页每日缺口计算:缺口 = 代谢消耗 + 运动消耗 − 摄入。
+        </p>
       </div>
 
       {/* 一周趋势图 */}

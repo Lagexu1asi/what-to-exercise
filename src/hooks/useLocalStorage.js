@@ -261,3 +261,54 @@ export function computeExerciseBurn(plan, exerciseTypes, todayProgress, weekday,
   })
   return Math.round(total * factor)
 }
+
+/**
+ * computeBmr —— 计算基础代谢率(BMR,Mifflin-St Jeor 公式)
+ * 男:10×体重kg + 6.25×身高cm − 5×年龄 + 5
+ * 女:10×体重kg + 6.25×身高cm − 5×年龄 − 161
+ * @param {number} weightKg - 体重(kg)
+ * @param {number} heightCm - 身高(cm)
+ * @param {number} age - 年龄(岁)
+ * @param {string} sex - 性别 'male'|'female'
+ * @returns {number} 基础代谢(kcal),四舍五入取整
+ */
+export function computeBmr(weightKg, heightCm, age, sex) {
+  const w = Number(weightKg)
+  const h = Number(heightCm)
+  const a = Number(age)
+  if (!isFinite(w) || !isFinite(h) || !isFinite(a) || w <= 0 || h <= 0 || a <= 0) return 0
+  const base = 10 * w + 6.25 * h - 5 * a
+  return Math.round(sex === 'female' ? base - 161 : base + 5)
+}
+
+/**
+ * computeActivityFactor —— 计算活动系数(基于日均步数与久坐时长)
+ * 步数:<4000→1.20;4000–7000→1.375;7000–10000→1.55;10000–13000→1.725;≥13000→1.90
+ * 久坐:≥8h→−0.05;<4h→+0.05;其余不变
+ * @param {number} steps - 日均步数
+ * @param {number} sedentaryHours - 每日常坐时间(小时)
+ * @returns {number} 活动系数
+ */
+export function computeActivityFactor(steps, sedentaryHours) {
+  const s = Number(steps) || 0
+  const h = Number(sedentaryHours) || 0
+  let factor
+  if (s < 4000) factor = 1.20
+  else if (s < 7000) factor = 1.375
+  else if (s < 10000) factor = 1.55
+  else if (s < 13000) factor = 1.725
+  else factor = 1.90
+  if (h >= 8) factor -= 0.05
+  else if (h < 4) factor += 0.05
+  return factor
+}
+
+/**
+ * computeTdee —— 计算每日代谢消耗(TDEE = BMR × 活动系数)
+ * @param {number} bmr - 基础代谢(kcal)
+ * @param {number} factor - 活动系数
+ * @returns {number} 代谢消耗(kcal),四舍五入取整
+ */
+export function computeTdee(bmr, factor) {
+  return Math.round((Number(bmr) || 0) * (Number(factor) || 0))
+}

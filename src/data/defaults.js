@@ -122,6 +122,10 @@ export const DEFAULT_FOODS = [
   { id: 'f8', name: '煮面条', category: '主食', kcalPer100g: 110, suitable: '中性' },
   { id: 'f9', name: '油条', category: '主食', kcalPer100g: 388, suitable: '不宜' },
   { id: 'f10', name: '馒头', category: '主食', kcalPer100g: 223, suitable: '中性' },
+  { id: 'f69', name: '抄手', category: '主食', kcalPer100g: 250, suitable: '中性' },
+  { id: 'f70', name: '蛋炒饭', category: '主食', kcalPer100g: 190, suitable: '中性' },
+  { id: 'f75', name: '酸菜粉丝包', category: '主食', kcalPer100g: 230, suitable: '中性' },
+  { id: 'f76', name: '麻辣牛肉包', category: '主食', kcalPer100g: 260, suitable: '中性' },
 
   // ===== 肉蛋 =====
   { id: 'f11', name: '鸡胸肉', category: '肉蛋', kcalPer100g: 118, suitable: '适合' },
@@ -135,6 +139,8 @@ export const DEFAULT_FOODS = [
   { id: 'f18', name: '虾', category: '肉蛋', kcalPer100g: 93, suitable: '适合' },
   { id: 'f19', name: '培根', category: '肉蛋', kcalPer100g: 541, suitable: '不宜' },
   { id: 'f20', name: '火腿肠', category: '肉蛋', kcalPer100g: 212, suitable: '不宜' },
+  { id: 'f71', name: '糖醋排骨', category: '肉蛋', kcalPer100g: 330, suitable: '不宜' },
+  { id: 'f73', name: '水煮虾', category: '肉蛋', kcalPer100g: 93, suitable: '适合' },
 
   // ===== 蔬菜 =====
   { id: 'f21', name: '西兰花', category: '蔬菜', kcalPer100g: 36, suitable: '适合' },
@@ -145,6 +151,8 @@ export const DEFAULT_FOODS = [
   { id: 'f26', name: '胡萝卜', category: '蔬菜', kcalPer100g: 39, suitable: '适合' },
   { id: 'f27', name: '冬瓜', category: '蔬菜', kcalPer100g: 12, suitable: '适合' },
   { id: 'f28', name: '芹菜', category: '蔬菜', kcalPer100g: 16, suitable: '适合' },
+  { id: 'f72', name: '白菜鸡蛋豆腐汤', category: '蔬菜', kcalPer100g: 45, suitable: '适合' },
+  { id: 'f74', name: '水煮南瓜', category: '蔬菜', kcalPer100g: 23, suitable: '适合' },
 
   // ===== 水果 =====
   { id: 'f29', name: '苹果', category: '水果', kcalPer100g: 53, suitable: '适合' },
@@ -265,6 +273,3 @@ export const DEFAULT_MEAL_SETS = [
     ]
   }
 ]
-
-// 默认每日热量目标(kcal),用于「今日」页热量差环形计算
-export const DEFAULT_CALORIE_GOAL = 1800

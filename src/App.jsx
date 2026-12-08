@@ -6,13 +6,20 @@ import PlanModule from "./components/PlanModule";
 import ExerciseTypeModule from "./components/ExerciseTypeModule";
 import StatsModule from "./components/StatsModule";
 import AddItemSheet from "./components/AddItemSheet";
-import { useLocalStorage, getTodayKey, normalizeDayMeals } from "./hooks/useLocalStorage";
+import {
+  useLocalStorage,
+  getTodayKey,
+  normalizeDayMeals,
+  getWeightStats,
+  computeBmr,
+  computeActivityFactor,
+  computeTdee,
+} from "./hooks/useLocalStorage";
 import {
   DEFAULT_EXERCISE_TYPES,
   DEFAULT_PLAN,
   DEFAULT_WEIGHT_RECORDS,
   DEFAULT_FOODS,
-  DEFAULT_CALORIE_GOAL,
   DEFAULT_MEAL_SETS,
 } from "./data/defaults";
 import "./App.css";
@@ -20,7 +27,7 @@ import "./App.css";
 /**
  * App —— 应用根组件,管理多模块数据与页签切换
  * 数据全部持久化到 localStorage:
- *   训练类型/一周计划/今日完成进度/体重记录/食物库/摄入记录/每日热量目标
+ *   训练类型/一周计划/今日完成进度/体重记录/食物库/摄入记录/代谢参数
  */
 export default function App() {
   const [tab, setTab] = useState("today");
@@ -43,11 +50,8 @@ export default function App() {
   const [foods, setFoods] = useLocalStorage("we_foods", DEFAULT_FOODS);
   // 摄入记录:{ 'YYYY-MM-DD': [{ id, foodId, grams }] }
   const [foodLog, setFoodLog] = useLocalStorage("we_foodLog", {});
-  // 每日热量目标(kcal)
-  const [calorieGoal, setCalorieGoal] = useLocalStorage(
-    "we_calorieGoal",
-    DEFAULT_CALORIE_GOAL
-  );
+  // 代谢参数:{ height, sex, age, sedentaryHours, steps }
+  const [metabolism, setMetabolism] = useLocalStorage("we_metabolism", null);
   // 减脂套餐:[{ id, name, mealType, items:[{ foodId, grams }] }]
   const [mealSets, setMealSets] = useLocalStorage("we_mealSets", DEFAULT_MEAL_SETS);
   // 训练强度(按天记忆):{ 'YYYY-MM-DD': 'low'|'mid'|'high' }
@@ -78,6 +82,15 @@ export default function App() {
   const todayMeals = normalizeDayMeals(foodLog[todayKey])
   // 当日训练强度('low'|'mid'|'high')
   const todayIntensity = intensity[todayKey] || 'mid'
+  // 每日代谢消耗(TDEE):基础代谢 × 活动系数,体重取最新称重值
+  const metabolismBurn = (() => {
+    if (!metabolism) return 0
+    const current = getWeightStats(weightRecords).current
+    if (current == null) return 0
+    const bmr = computeBmr(current, metabolism.height, metabolism.age, metabolism.sex)
+    const factor = computeActivityFactor(metabolism.steps, metabolism.sedentaryHours)
+    return computeTdee(bmr, factor)
+  })()
 
   // 迁移旧训练类型:为缺失 caloriePerUnit 的历史数据按 id 补上预设卡路里
   useEffect(() => {
@@ -452,7 +465,7 @@ export default function App() {
             onReset={resetTodayLog}
             foods={foods}
             todayMeals={todayMeals}
-            calorieGoal={calorieGoal}
+            metabolism={metabolismBurn}
             weightRecords={weightRecords}
             intensity={todayIntensity}
             onIntensityChange={setTodayIntensity}
@@ -505,8 +518,8 @@ export default function App() {
             weightRecords={weightRecords}
             onAddWeight={addWeight}
             onDeleteWeight={deleteWeight}
-            calorieGoal={calorieGoal}
-            onGoalChange={setCalorieGoal}
+            metabolism={metabolism}
+            onMetabolismChange={setMetabolism}
           />
         )}
       </main>

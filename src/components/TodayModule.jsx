@@ -19,7 +19,7 @@ import './TodayModule.css'
  * @param {Function} props.onReset - 重置今日完成状态
  * @param {Array} props.foods - 食物库
  * @param {Object} props.todayMeals - 今日摄入(按餐次分组) { 早餐:[], 午餐:[], 晚餐:[], 加餐:[] }
- * @param {number} props.calorieGoal - 每日热量目标(kcal)
+ * @param {number} props.metabolism - 每日代谢消耗 TDEE(kcal)
  * @param {Array} props.weightRecords - 体重记录 [{ id, date, weight }]
  * @param {string} props.intensity - 今日训练强度 'low'|'mid'|'high'
  * @param {Function} props.onIntensityChange - 更新今日强度 (key) => void
@@ -33,7 +33,7 @@ export default function TodayModule({
   onReset,
   foods,
   todayMeals,
-  calorieGoal,
+  metabolism,
   weightRecords,
   intensity,
   onIntensityChange,
@@ -62,11 +62,11 @@ export default function TodayModule({
   const totalSets = todayPlan.reduce((sum, p) => sum + p.sets, 0)
   const doneSets = todayPlan.reduce((sum, p) => sum + Math.min(getSetsDone(p.id), p.sets), 0)
 
-  // 热量收支:摄入 / 运动消耗 / 目标 / 剩余
+  // 热量收支:摄入 / 运动消耗 / 代谢消耗 / 每日缺口
   const intake = sumDayMealsKcal(todayMeals, foods)
   const burn = computeExerciseBurn(plan, exerciseTypes, todayProgress, todayWeekday, factor)
-  const goal = Number(calorieGoal) || 0
-  const remaining = goal + burn - intake
+  const metabolismBurn = Number(metabolism) || 0
+  const gap = metabolismBurn + burn - intake
 
   // 当前体重(用于快捷卡展示)
   const weightStats = getWeightStats(weightRecords)
@@ -92,7 +92,7 @@ export default function TodayModule({
       </div>
 
       {/* ===== 热量差环形仪表盘 ===== */}
-      <CalorieDashboard intake={intake} burn={burn} goal={goal} remaining={remaining} />
+      <CalorieDashboard intake={intake} burn={burn} metabolism={metabolismBurn} gap={gap} onNavigate={navigate} />
 
       {/* ===== 三张快捷卡片 ===== */}
       <div className="quick-cards">
@@ -168,22 +168,23 @@ export default function TodayModule({
 }
 
 /**
- * CalorieDashboard —— 热量差环形仪表盘
- * 环形表示今日预算(目标+运动消耗)的使用进度,中心展示剩余可摄入热量
+ * CalorieDashboard —— 每日缺口环形仪表盘
+ * 环形表示摄入占「代谢+运动」总消耗的进度,中心展示每日缺口(正值=减脂缺口)
  * @param {Object} props
  * @param {number} props.intake - 已摄入 kcal
  * @param {number} props.burn - 运动消耗 kcal
- * @param {number} props.goal - 每日目标 kcal
- * @param {number} props.remaining - 剩余可摄入 kcal
+ * @param {number} props.metabolism - 代谢消耗 kcal
+ * @param {number} props.gap - 每日缺口 kcal(代谢+运动−摄入)
+ * @param {Function} props.onNavigate - 页签跳转回调
  */
-function CalorieDashboard({ intake, burn, goal, remaining }) {
-  const budget = goal + burn
+function CalorieDashboard({ intake, burn, metabolism, gap, onNavigate }) {
+  const budget = metabolism + burn
   const pct = budget > 0 ? Math.min(100, Math.max(0, (intake / budget) * 100)) : 0
   const radius = 52
   const circumference = 2 * Math.PI * radius
   const offset = circumference - (pct / 100) * circumference
-  // 超预算时变警示色
-  const over = remaining < 0
+  // 负缺口(热量盈余)时变警示色
+  const over = gap < 0
 
   return (
     <div className="cal-dash">
@@ -203,15 +204,15 @@ function CalorieDashboard({ intake, burn, goal, remaining }) {
         </svg>
         <div className="cal-center">
           <span className={`cal-remaining ${over ? 'cal-remaining--over' : ''}`}>
-            {remaining}
+            {gap}
           </span>
-          <span className="cal-remaining-label">剩余 kcal</span>
+          <span className="cal-remaining-label">今日缺口 kcal</span>
         </div>
       </div>
       <div className="cal-legend">
         <div className="cal-legend-item">
           <span className="cal-dot cal-dot--intake" />
-          <span className="cal-legend-label">已摄入</span>
+          <span className="cal-legend-label">摄入量</span>
           <span className="cal-legend-value">{intake} kcal</span>
         </div>
         <div className="cal-legend-item">
@@ -219,11 +220,11 @@ function CalorieDashboard({ intake, burn, goal, remaining }) {
           <span className="cal-legend-label">运动消耗</span>
           <span className="cal-legend-value">{burn} kcal</span>
         </div>
-        <div className="cal-legend-item">
-          <span className="cal-dot cal-dot--goal" />
-          <span className="cal-legend-label">每日目标</span>
-          <span className="cal-legend-value">{goal} kcal</span>
-        </div>
+        <button className="cal-legend-item cal-legend-item--link" onClick={() => onNavigate('stats')}>
+          <span className="cal-dot cal-dot--metabolism" />
+          <span className="cal-legend-label">代谢消耗</span>
+          <span className="cal-legend-value">{metabolism} kcal</span>
+        </button>
       </div>
     </div>
   )
