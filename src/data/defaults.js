@@ -113,19 +113,19 @@ export const DEFAULT_WEIGHT_RECORDS = []
 export const DEFAULT_FOODS = [
   // ===== 主食 =====
   { id: 'f1', name: '米饭', category: '主食', kcalPer100g: 116, suitable: '中性' },
-  { id: 'f2', name: '糙米饭', category: '主食', kcalPer100g: 111, suitable: '适合' },
-  { id: 'f3', name: '燕麦片', category: '主食', kcalPer100g: 367, suitable: '适合' },
-  { id: 'f4', name: '全麦面包', category: '主食', kcalPer100g: 246, suitable: '适合' },
-  { id: 'f5', name: '白面包', category: '主食', kcalPer100g: 265, suitable: '不宜' },
+  { id: 'f77', name: '小米粥', category: '主食', kcalPer100g: 46, suitable: '适合' },
+  { id: 'f78', name: '小米燕麦粥', category: '主食', kcalPer100g: 55, suitable: '适合' },
   { id: 'f6', name: '红薯', category: '主食', kcalPer100g: 86, suitable: '适合' },
+  { id: 'f8', name: '面条', category: '主食', kcalPer100g: 110, suitable: '中性' },
   { id: 'f7', name: '土豆', category: '主食', kcalPer100g: 77, suitable: '中性' },
-  { id: 'f8', name: '煮面条', category: '主食', kcalPer100g: 110, suitable: '中性' },
-  { id: 'f9', name: '油条', category: '主食', kcalPer100g: 388, suitable: '不宜' },
-  { id: 'f10', name: '馒头', category: '主食', kcalPer100g: 223, suitable: '中性' },
+  { id: 'f76', name: '麻辣牛肉包', category: '主食', kcalPer100g: 260, suitable: '中性' },
+  { id: 'f75', name: '酸菜粉丝包', category: '主食', kcalPer100g: 230, suitable: '中性' },
+  { id: 'f79', name: '红糖馒头', category: '主食', kcalPer100g: 240, suitable: '中性' },
+  { id: 'f10', name: '白馒头', category: '主食', kcalPer100g: 223, suitable: '中性' },
   { id: 'f69', name: '抄手', category: '主食', kcalPer100g: 250, suitable: '中性' },
   { id: 'f70', name: '蛋炒饭', category: '主食', kcalPer100g: 190, suitable: '中性' },
-  { id: 'f75', name: '酸菜粉丝包', category: '主食', kcalPer100g: 230, suitable: '中性' },
-  { id: 'f76', name: '麻辣牛肉包', category: '主食', kcalPer100g: 260, suitable: '中性' },
+  { id: 'f4', name: '全麦面包', category: '主食', kcalPer100g: 246, suitable: '适合' },
+  { id: 'f3', name: '燕麦片', category: '主食', kcalPer100g: 367, suitable: '适合' },
 
   // ===== 肉蛋 =====
   { id: 'f11', name: '鸡胸肉', category: '肉蛋', kcalPer100g: 118, suitable: '适合' },
@@ -235,7 +235,7 @@ export const DEFAULT_MEAL_SETS = [
     name: '鸡胸西兰花午餐',
     mealType: '午餐',
     items: [
-      { foodId: 'f2', grams: 150 },
+      { foodId: 'f1', grams: 150 },
       { foodId: 'f11', grams: 100 },
       { foodId: 'f21', grams: 150 }
     ]

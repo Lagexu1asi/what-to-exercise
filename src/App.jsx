@@ -126,12 +126,21 @@ export default function App() {
     })
   }, [setFoodLog])
 
-  // 迁移食物库:为旧用户补上新增的「煎蛋」
+  // 迁移食物库:默认食物以最新定义为准(补齐/删除/改名/卡路里更新),保留用户自定义食物
   useEffect(() => {
     setFoods((prev) => {
-      if (prev.some((f) => f.id === 'f68')) return prev
-      const egg = DEFAULT_FOODS.find((f) => f.id === 'f68')
-      return egg ? [...prev, egg] : prev
+      const defaultIds = new Set(DEFAULT_FOODS.map((f) => f.id))
+      const removedIds = ['f2', 'f5', 'f9']
+      const custom = prev.filter((f) => !defaultIds.has(f.id) && !removedIds.includes(f.id))
+      const merged = [...DEFAULT_FOODS, ...custom]
+      // 内容有变化才更新,避免无谓重渲染
+      const changed =
+        merged.length !== prev.length ||
+        merged.some((f, i) => {
+          const p = prev[i]
+          return !p || f.id !== p.id || f.name !== p.name || f.kcalPer100g !== p.kcalPer100g
+        })
+      return changed ? merged : prev
     })
   }, [setFoods])
 
